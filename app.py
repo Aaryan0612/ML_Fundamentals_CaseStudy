@@ -1,11 +1,9 @@
 """
-Electricity Consumption Prediction System — Streamlit Web Application
-Case Study No. 189 | Machine Learning Fundamentals (B.Tech CSE, Sem III)
+Electricity Consumption Prediction System
+Case Study No. 189 | Machine Learning Fundamentals | B.Tech CSE Semester III
 
-Loads the saved Scikit-Learn regression pipeline (Joblib) and predicts monthly
-residential electricity consumption (kWh) with demo presets, live what-if
-sensitivity analysis, illustrative or custom tariff bill estimates, and dynamic
-four-model / feature-importance analytics synchronized with model_metadata.json.
+Presentation layer redesign. Model training, saved pipeline, metrics and
+prediction methodology remain governed by src/train_models.py and metadata.
 """
 
 from __future__ import annotations
@@ -14,6 +12,7 @@ import json
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -26,25 +25,23 @@ from src.train_models import (
     build_preprocessor,
 )
 
-# ---------------------------------------------------------------------------
-# Page Configuration
-# ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Electricity Consumption Predictor",
+    page_title="WattWise | Electricity Forecast",
     page_icon="⚡",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-MODEL_PATH = PROJECT_ROOT / "models" / "electricity_consumption_pipeline.joblib"
-METADATA_PATH = PROJECT_ROOT / "models" / "model_metadata.json"
-DATA_PATH = PROJECT_ROOT / "data" / "electricity_consumption.csv"
-GRAPHS_DIR = PROJECT_ROOT / "graphs"
+ROOT = Path(__file__).resolve().parent
+MODEL_PATH = ROOT / "models" / "electricity_consumption_pipeline.joblib"
+METADATA_PATH = ROOT / "models" / "model_metadata.json"
+DATA_PATH = ROOT / "data" / "electricity_consumption.csv"
+GRAPHS = ROOT / "graphs"
 
-DEMO_PRESETS = {
+PRESETS = {
     "small_spring": {
-        "label": "Small Apartment — Spring",
+        "label": "Apartment",
+        "description": "2 people · Spring",
         "household_size": 2,
         "previous_usage_kwh": 190.0,
         "temperature_c": 24.0,
@@ -52,7 +49,8 @@ DEMO_PRESETS = {
         "season": "Spring",
     },
     "family_summer": {
-        "label": "Family Home — Peak Summer",
+        "label": "Family home",
+        "description": "4 people · Peak summer",
         "household_size": 4,
         "previous_usage_kwh": 410.0,
         "temperature_c": 38.5,
@@ -60,7 +58,8 @@ DEMO_PRESETS = {
         "season": "Summer",
     },
     "large_winter": {
-        "label": "Large Household — Winter",
+        "label": "Large household",
+        "description": "6 people · Winter",
         "household_size": 6,
         "previous_usage_kwh": 560.0,
         "temperature_c": 15.0,
@@ -69,199 +68,373 @@ DEMO_PRESETS = {
     },
 }
 
-# ---------------------------------------------------------------------------
-# Clean, Editorial Light-Theme CSS
-# ---------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-        .main .block-container {
-            padding-top: 1.75rem;
-            padding-bottom: 3rem;
-            max-width: 1160px;
-        }
-        .hero-box {
-            background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 1.4rem 1.75rem;
-            margin-bottom: 1.4rem;
-        }
-        .hero-title {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: #0F172A;
-            margin: 0 0 0.35rem 0;
-        }
-        .hero-sub {
-            font-size: 0.96rem;
-            color: #475569;
-            margin: 0;
-        }
-        .result-card {
-            background: #FFFFFF;
-            border: 1px solid #DBEAFE;
-            border-left: 5px solid #2563EB;
-            border-radius: 12px;
-            padding: 1.35rem 1.6rem;
-            margin-bottom: 1rem;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        }
-        .result-label {
-            font-size: 0.82rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #64748B;
-            margin-bottom: 0.25rem;
-        }
-        .result-value {
-            font-size: 2.35rem;
-            font-weight: 800;
-            color: #1E3A8A;
-            line-height: 1.15;
-        }
-        .badge {
-            display: inline-block;
-            padding: 0.25rem 0.7rem;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            margin-top: 0.45rem;
-        }
-        .badge-low { background: #D1FAE5; color: #065F46; }
-        .badge-med { background: #FEF3C7; color: #92400E; }
-        .badge-high { background: #FEE2E2; color: #991B1B; }
-        .whatif-card {
-            background: #F8FAFC;
-            border: 1px solid #E2E8F0;
-            border-radius: 10px;
-            padding: 0.9rem 1rem;
-        }
-        [data-testid="stMetricValue"] {
-            font-size: 1.45rem;
-        }
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+    :root {
+        --ink: #142C3B;
+        --muted: #627985;
+        --line: #E1E9E8;
+        --paper: #F5F8F7;
+        --card: #FFFFFF;
+        --teal: #087E78;
+        --teal-dark: #075B59;
+        --mint: #DDF4ED;
+        --gold: #E5AF50;
+    }
+    html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
+    .stApp {
+        background:
+            radial-gradient(circle at 92% 0%, rgba(8,126,120,.07), transparent 26rem),
+            var(--paper);
+        color: var(--ink);
+    }
+    .block-container {
+        max-width: 1360px;
+        padding-top: 1.7rem;
+        padding-bottom: 3.5rem;
+    }
+    #MainMenu, footer {visibility: hidden;}
+    header[data-testid="stHeader"] {
+        background: rgba(245,248,247,.85);
+    }
+    h1, h2, h3, h4 {
+        font-family: 'Manrope', sans-serif !important;
+        color: var(--ink);
+        letter-spacing: -.035em;
+    }
+    h2 { font-size: 1.34rem !important; }
+    h3 { font-size: 1.08rem !important; }
+    p, li { color: #314D5A; }
+    .hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        padding: 2rem 2.15rem 1.9rem;
+        color: white;
+        background: linear-gradient(112deg, #103B48 0%, #0B6866 58%, #13877D 100%);
+        box-shadow: 0 18px 48px rgba(13,65,72,.16);
+        margin-bottom: 1.4rem;
+    }
+    .hero:after {
+        content: "";
+        position: absolute;
+        width: 330px; height: 330px;
+        right: -65px; top: -150px;
+        border: 1px solid rgba(255,255,255,.16);
+        border-radius: 50%;
+        box-shadow: 0 0 0 38px rgba(255,255,255,.035),
+                    0 0 0 78px rgba(255,255,255,.025);
+    }
+    .hero-kicker {
+        color: #BCEBE1;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        margin-bottom: .75rem;
+    }
+    .hero-title {
+        color: white;
+        font-family: 'Manrope', sans-serif;
+        font-size: clamp(1.9rem, 4vw, 2.7rem);
+        font-weight: 800;
+        letter-spacing: -.055em;
+        line-height: 1.08;
+        margin: 0 0 .65rem 0;
+        max-width: 780px;
+    }
+    .hero-copy {
+        color: rgba(242,251,249,.82);
+        font-size: .98rem;
+        line-height: 1.65;
+        max-width: 760px;
+        margin: 0;
+    }
+    .hero-tag {
+        display: inline-block;
+        margin-top: 1.1rem;
+        padding: .38rem .72rem;
+        border: 1px solid rgba(255,255,255,.24);
+        border-radius: 999px;
+        color: #E8FFFA;
+        background: rgba(255,255,255,.08);
+        font-size: .73rem;
+        font-weight: 600;
+    }
+    .eyebrow {
+        color: var(--teal);
+        font-size: .69rem;
+        font-weight: 700;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        margin: 0 0 .38rem 0;
+    }
+    .section-note {
+        color: var(--muted);
+        font-size: .88rem;
+        line-height: 1.55;
+        margin-top: -.2rem;
+        margin-bottom: .9rem;
+    }
+    .surface {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 1.1rem 1.2rem;
+        box-shadow: 0 5px 18px rgba(16,50,60,.035);
+    }
+    .forecast-card {
+        background: linear-gradient(145deg, #123F4C 0%, #0C6D68 100%);
+        border-radius: 20px;
+        min-height: 210px;
+        padding: 1.35rem 1.5rem;
+        color: #fff;
+        box-shadow: 0 12px 30px rgba(9,77,76,.14);
+    }
+    .forecast-label {
+        color: #BDE8DF;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+    .forecast-value {
+        color: #fff;
+        font-family: 'Manrope', sans-serif;
+        font-size: clamp(2.5rem, 4vw, 3.45rem);
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -.06em;
+        margin: .55rem 0 .2rem;
+    }
+    .forecast-unit { color: #D5F1E9; font-size: .92rem; }
+    .forecast-meta {
+        color: rgba(239,252,248,.78);
+        font-size: .78rem;
+        margin-top: 1.15rem;
+        border-top: 1px solid rgba(255,255,255,.18);
+        padding-top: .75rem;
+    }
+    .mini-stat {
+        min-height: 112px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        padding: .95rem 1rem;
+    }
+    .mini-stat-label {
+        color: var(--muted);
+        font-size: .72rem;
+        font-weight: 600;
+        margin-bottom: .45rem;
+    }
+    .mini-stat-value {
+        color: var(--ink);
+        font-family: 'Manrope', sans-serif;
+        font-size: 1.55rem;
+        font-weight: 800;
+        letter-spacing: -.04em;
+        line-height: 1.2;
+    }
+    .mini-stat-foot {
+        color: var(--muted);
+        font-size: .72rem;
+        margin-top: .28rem;
+    }
+    .preset-card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: .8rem .9rem;
+        margin-bottom: .45rem;
+    }
+    .preset-card-title { color: var(--ink); font-weight: 700; font-size: .88rem; }
+    .preset-card-copy { color: var(--muted); font-size: .73rem; margin-top: .15rem; }
+    .scenario-card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        padding: .95rem 1rem;
+        min-height: 124px;
+    }
+    .scenario-title { color: var(--muted); font-size: .74rem; font-weight: 700; }
+    .scenario-value {
+        color: var(--ink);
+        font-family: 'Manrope', sans-serif;
+        font-size: 1.42rem;
+        font-weight: 800;
+        margin-top: .35rem;
+    }
+    .scenario-delta { color: var(--teal); font-weight: 700; font-size: .78rem; }
+    .scenario-detail { color: var(--muted); font-size: .7rem; margin-top: .38rem; }
+    .insight {
+        border-left: 3px solid var(--teal);
+        background: #EFF8F5;
+        border-radius: 0 12px 12px 0;
+        padding: .85rem 1rem;
+        color: #28534E;
+        font-size: .84rem;
+        line-height: 1.55;
+        margin: .45rem 0;
+    }
+    .disclaimer {
+        border: 1px solid #E7DCC1;
+        background: #FBF7ED;
+        color: #6D5830;
+        border-radius: 13px;
+        padding: .8rem 1rem;
+        font-size: .76rem;
+        line-height: 1.55;
+        margin-top: 1.25rem;
+    }
+    .footer-line {
+        color: #7C9098;
+        font-size: .72rem;
+        text-align: center;
+        padding-top: 1.6rem;
+    }
+    div[data-testid="stMetric"] {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: .8rem .9rem;
+    }
+    div[data-testid="stMetricLabel"] { color: var(--muted); }
+    div[data-testid="stMetricValue"] {
+        font-family: 'Manrope', sans-serif;
+        color: var(--ink);
+        font-size: 1.45rem;
+    }
+    div[data-testid="stTabs"] button {
+        font-weight: 700;
+        color: #647985;
+        padding-top: .8rem;
+        padding-bottom: .8rem;
+    }
+    div[data-testid="stTabs"] button[aria-selected="true"] {
+        color: var(--teal-dark);
+        border-bottom-color: var(--teal);
+    }
+    .stButton > button {
+        border-radius: 11px;
+        border: 1px solid #D5E4E0;
+        font-weight: 700;
+        min-height: 2.65rem;
+        transition: all .15s ease;
+    }
+    .stButton > button:hover {
+        border-color: var(--teal);
+        color: var(--teal-dark);
+        background: #F0F9F6;
+    }
+    .stButton > button[kind="primary"] {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: white;
+    }
+    div[data-testid="stExpander"] {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: white;
+    }
+    [data-testid="stDataFrame"] {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .stCaption { color: var(--muted); }
+    @media (max-width: 900px) {
+        .block-container { padding-left: 1rem; padding-right: 1rem; }
+        .hero { padding: 1.5rem; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 
-# ---------------------------------------------------------------------------
-# Metadata & Model Loaders
-# ---------------------------------------------------------------------------
 @st.cache_data
 def load_metadata() -> dict:
-    if METADATA_PATH.exists():
-        return json.loads(METADATA_PATH.read_text(encoding="utf-8"))
-    return {}
+    if not METADATA_PATH.exists():
+        raise FileNotFoundError("models/model_metadata.json was not found.")
+    return json.loads(METADATA_PATH.read_text(encoding="utf-8"))
 
 
 def build_selected_pipeline(model_name: str, hyperparams: dict):
-    """
-    Reconstruct the exact selected Scikit-Learn Pipeline architecture and
-    tuned hyperparameters recorded in model_metadata.json.
-    """
     from sklearn.ensemble import RandomForestRegressor
     from sklearn.linear_model import LinearRegression, Ridge
     from sklearn.pipeline import Pipeline
     from sklearn.tree import DecisionTreeRegressor
 
     if model_name == "Linear Regression":
-        return Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor()),
-                ("model", LinearRegression()),
-            ]
-        )
+        return Pipeline([
+            ("preprocessor", build_preprocessor()),
+            ("model", LinearRegression()),
+        ])
     if model_name == "Polynomial Regression (Degree 2, Ridge)":
-        alpha = float(hyperparams.get("alpha", 0.1))
-        return Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor(poly_degree=2)),
-                ("model", Ridge(alpha=alpha, random_state=RANDOM_STATE)),
-            ]
-        )
+        return Pipeline([
+            ("preprocessor", build_preprocessor(poly_degree=2)),
+            ("model", Ridge(alpha=float(hyperparams.get("alpha", 0.1)), random_state=RANDOM_STATE)),
+        ])
     if model_name == "Decision Tree Regressor":
-        return Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor()),
-                (
-                    "model",
-                    DecisionTreeRegressor(
-                        max_depth=hyperparams.get("max_depth"),
-                        min_samples_leaf=int(hyperparams.get("min_samples_leaf", 2)),
-                        min_samples_split=int(hyperparams.get("min_samples_split", 2)),
-                        random_state=RANDOM_STATE,
-                    ),
-                ),
-            ]
-        )
+        return Pipeline([
+            ("preprocessor", build_preprocessor()),
+            ("model", DecisionTreeRegressor(
+                max_depth=hyperparams.get("max_depth"),
+                min_samples_leaf=int(hyperparams.get("min_samples_leaf", 2)),
+                min_samples_split=int(hyperparams.get("min_samples_split", 2)),
+                random_state=RANDOM_STATE,
+            )),
+        ])
     if model_name == "Random Forest Regressor":
-        return Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor()),
-                (
-                    "model",
-                    RandomForestRegressor(
-                        n_estimators=int(hyperparams.get("n_estimators", 250)),
-                        max_depth=hyperparams.get("max_depth"),
-                        min_samples_leaf=int(hyperparams.get("min_samples_leaf", 1)),
-                        random_state=RANDOM_STATE,
-                        n_jobs=1,
-                    ),
-                ),
-            ]
-        )
-    raise ValueError(f"Unsupported selected model in metadata: {model_name}")
+        return Pipeline([
+            ("preprocessor", build_preprocessor()),
+            ("model", RandomForestRegressor(
+                n_estimators=int(hyperparams.get("n_estimators", 250)),
+                max_depth=hyperparams.get("max_depth"),
+                min_samples_leaf=int(hyperparams.get("min_samples_leaf", 1)),
+                random_state=RANDOM_STATE,
+                n_jobs=1,
+            )),
+        ])
+    raise ValueError(f"Unsupported model in metadata: {model_name}")
 
 
 @st.cache_resource
 def load_pipeline(metadata: dict):
-    """
-    Load the serialized Joblib pipeline. If incompatible with the runtime
-    environment, retrain the EXACT same selected model architecture and
-    hyperparameters from the training split rather than substituting another model.
-    """
     if MODEL_PATH.exists():
         try:
-            loaded = joblib.load(MODEL_PATH)
-            return loaded, "Loaded pre-trained Joblib pipeline", False
+            return joblib.load(MODEL_PATH), "Pre-trained pipeline", False
         except Exception as exc:
             fallback_reason = str(exc)
     else:
-        fallback_reason = "Serialized model file not found"
+        fallback_reason = "Model artifact is missing."
 
     if not metadata or "best_model" not in metadata:
         raise RuntimeError(
-            f"Could not load model ({fallback_reason}) and model_metadata.json is missing."
+            f"Unable to load model ({fallback_reason}) and metadata is unavailable."
         )
 
     from sklearn.model_selection import train_test_split
 
-    best_model_name = metadata["best_model"]
-    hyperparams = metadata.get("best_model_hyperparameters", {})
-    df = pd.read_csv(DATA_PATH)
-    X = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES]
-    y = df[TARGET_COL]
+    frame = pd.read_csv(DATA_PATH)
+    X = frame[NUMERIC_FEATURES + CATEGORICAL_FEATURES]
+    y = frame[TARGET_COL]
     X_train, _, y_train, _ = train_test_split(
         X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE
     )
-
-    rebuilt_pipe = build_selected_pipeline(best_model_name, hyperparams)
-    rebuilt_pipe.fit(X_train, y_train)
-    return (
-        rebuilt_pipe,
-        f"Rebuilt exact {best_model_name} from training split (compatibility fallback)",
-        True,
+    model = build_selected_pipeline(
+        metadata["best_model"],
+        metadata.get("best_model_hyperparameters", {}),
     )
+    model.fit(X_train, y_train)
+    return model, f"Compatibility rebuild: {metadata['best_model']}", True
 
 
 def estimate_bill_illustrative_inr(units_kwh: float) -> tuple[float, float]:
-    """
-    Illustrative tiered slab estimate in INR for educational demonstration only.
-    Does not represent an official electricity-provider tariff.
-    """
     remaining = max(0.0, units_kwh)
     bill = 0.0
     slabs = [(100, 4.7), (200, 7.5), (200, 10.2), (float("inf"), 12.0)]
@@ -271,477 +444,446 @@ def estimate_bill_illustrative_inr(units_kwh: float) -> tuple[float, float]:
         remaining -= used
         if remaining <= 0:
             break
-    fixed_charge = 130.0
-    total = bill + fixed_charge
+    total = bill + 130.0
     return round(total * 0.94, 0), round(total * 1.06, 0)
 
 
-def estimate_bill_custom_inr(
-    units_kwh: float, rate_per_kwh: float, fixed_charge_inr: float
-) -> float:
-    """Compute a monthly bill estimate from a user-supplied local tariff."""
-    return round(max(0.0, units_kwh) * rate_per_kwh + fixed_charge_inr, 0)
+def estimate_bill_custom_inr(units_kwh: float, rate: float, fixed: float) -> float:
+    return round(max(0.0, units_kwh) * rate + fixed, 0)
 
 
-def get_energy_tips(
-    temp_c: float, appliances: int, season: str, predicted_kwh: float
-) -> list[str]:
+def energy_tips(temp_c: float, appliances: int, season: str, predicted: float) -> list[str]:
     tips = []
-    if temp_c >= 30.0 or season == "Summer":
-        tips.append(
-            "Set AC temperature to 24–26 °C instead of 18–20 °C — each degree higher typically reduces cooling power draw."
-        )
+    if temp_c >= 30 or season == "Summer":
+        tips.append("Cooling is likely to be an important load. Use a moderate AC setpoint and keep filters clean.")
     if appliances >= 10:
-        tips.append(
-            "Use smart power strips or switch off idle appliances at the wall socket to cut phantom standby consumption."
-        )
-    if season == "Winter" or temp_c <= 18.0:
-        tips.append(
-            "Run water heaters (geysers) for 10–15 minutes only before use and keep the thermostat around 50–55 °C."
-        )
-    if predicted_kwh >= 550:
-        tips.append(
-            "High monthly load detected: prioritize 5-star BEE-rated inverter ACs, BLDC ceiling fans, and LED lighting."
-        )
+        tips.append("Review standby loads and switch off devices that remain idle for long periods.")
+    if season == "Winter" or temp_c <= 18:
+        tips.append("Use water heaters only when needed and avoid leaving them powered continuously.")
+    if predicted >= 550:
+        tips.append("For a high-use household, review the largest loads first: cooling, water heating and refrigeration.")
     if not tips:
-        tips.append(
-            "Predicted usage is well balanced — maintain clean AC filters and run heavy appliances during off-peak hours."
-        )
+        tips.append("Maintain appliances, use LED lighting and monitor the next billing cycle against this estimate.")
     return tips
 
 
-def init_session_state() -> None:
+def format_params(params: dict | None) -> str:
+    if not params:
+        return "Default configuration"
+    labels = {
+        "alpha": "alpha",
+        "max_depth": "max depth",
+        "min_samples_leaf": "min leaf",
+        "min_samples_split": "min split",
+        "n_estimators": "trees",
+    }
+    return " · ".join(f"{labels.get(k, k)}: {v}" for k, v in params.items())
+
+
+def set_preset(key: str) -> None:
+    preset = PRESETS[key]
+    for field in [
+        "household_size",
+        "previous_usage_kwh",
+        "temperature_c",
+        "appliance_count",
+        "season",
+    ]:
+        st.session_state[field] = preset[field]
+    st.session_state["active_preset"] = key
+
+
+def init_state() -> None:
     defaults = {
         "household_size": 4,
         "previous_usage_kwh": 410.0,
         "temperature_c": 38.5,
         "appliance_count": 10,
         "season": "Summer",
-        "active_preset": "Family Home — Peak Summer",
+        "active_preset": "family_summer",
     }
-    for key, val in defaults.items():
+    for key, value in defaults.items():
         if key not in st.session_state:
-            st.session_state[key] = val
+            st.session_state[key] = value
 
 
-def apply_preset(preset_key: str) -> None:
-    preset = DEMO_PRESETS[preset_key]
-    st.session_state["household_size"] = preset["household_size"]
-    st.session_state["previous_usage_kwh"] = preset["previous_usage_kwh"]
-    st.session_state["temperature_c"] = preset["temperature_c"]
-    st.session_state["appliance_count"] = preset["appliance_count"]
-    st.session_state["season"] = preset["season"]
-    st.session_state["active_preset"] = preset["label"]
+def metric_card(label: str, value: str, foot: str = "") -> str:
+    return (
+        '<div class="mini-stat">'
+        f'<div class="mini-stat-label">{label}</div>'
+        f'<div class="mini-stat-value">{value}</div>'
+        f'<div class="mini-stat-foot">{foot}</div>'
+        '</div>'
+    )
 
 
-def format_hyperparams(params: dict | None) -> str:
-    if not params:
-        return "Default"
-    short_keys = {
-        "alpha": "alpha",
-        "max_depth": "max_depth",
-        "min_samples_leaf": "min_leaf",
-        "min_samples_split": "min_split",
-        "n_estimators": "n_trees",
-    }
-    return ", ".join(f"{short_keys.get(k, k)}={v}" for k, v in params.items())
-
-
-def build_dynamic_selection_summary(metadata: dict) -> str:
-    """Generate model-selection explanation dynamically from model_metadata.json."""
-    best_name = metadata.get("best_model", "Selected Model")
+def dynamic_model_summary(metadata: dict) -> str:
+    best_name = metadata["best_model"]
     rows = metadata.get("model_comparison", [])
-    best_row = next((r for r in rows if r["Model"] == best_name), None)
-    lr_row = next((r for r in rows if r["Model"] == "Linear Regression"), None)
-    dt_row = next((r for r in rows if r["Model"] == "Decision Tree Regressor"), None)
-    rf_row = next((r for r in rows if r["Model"] == "Random Forest Regressor"), None)
-    poly_row = next(
-        (r for r in rows if r["Model"] == "Polynomial Regression (Degree 2, Ridge)"), None
-    )
+    best = next((r for r in rows if r["Model"] == best_name), None)
+    linear = next((r for r in rows if r["Model"] == "Linear Regression"), None)
+    if best is None:
+        return "The model comparison metadata is unavailable."
 
-    if not best_row:
-        return "Model comparison metadata unavailable."
-
-    hyper_str = format_hyperparams(metadata.get("best_model_hyperparameters", {}))
-    lines = [
-        f"**Why `{best_name}` was selected (by lowest Outer 5-Fold CV RMSE):**",
-        f"- **Selection Criterion (Leakage-Free):** Using Nested Cross-Validation (`5` outer folds × `5` inner tuning folds on the 800-row training split), **{best_name}** achieved the lowest mean outer CV RMSE of **{best_row['CV_RMSE']:.2f} ± {best_row.get('CV_RMSE_STD', 0):.2f} kWh** (CV R² = **{best_row['CV_R2']:.4f}**).",
-        f"- **Untouched Test Performance:** On the held-out 20% test set (`200` households), it achieved Test MAE = **{best_row['Test_MAE']:.2f} kWh**, Test RMSE = **{best_row['Test_RMSE']:.2f} kWh**, and Test R² = **{best_row['Test_R2']:.4f}** with tuned configuration `{hyper_str}`.",
+    params = format_params(metadata.get("best_model_hyperparameters", {}))
+    summary = [
+        f"**Selected model: {best_name}.** It was selected using the lowest mean outer cross-validation RMSE, not the test set.",
+        f"Outer CV RMSE: **{best['CV_RMSE']:.2f} ± {best.get('CV_RMSE_STD', 0):.2f} kWh** · "
+        f"Test MAE: **{best['Test_MAE']:.2f} kWh** · "
+        f"Test RMSE: **{best['Test_RMSE']:.2f} kWh** · "
+        f"Test R²: **{best['Test_R2']:.4f}**.",
+        f"Final configuration: **{params}**.",
     ]
-
-    if lr_row and lr_row["Model"] != best_name:
-        cv_drop = ((lr_row["CV_RMSE"] - best_row["CV_RMSE"]) / lr_row["CV_RMSE"]) * 100.0
-        test_drop = ((lr_row["Test_RMSE"] - best_row["Test_RMSE"]) / lr_row["Test_RMSE"]) * 100.0
-        lines.append(
-            f"- **vs. Linear Regression:** Plain Linear Regression (Outer CV RMSE `{lr_row['CV_RMSE']:.2f} kWh`, Test RMSE `{lr_row['Test_RMSE']:.2f} kWh`) underfits non-linear cooling/heating curves and temperature × appliance interactions. The selected model reduces Outer CV RMSE by **{cv_drop:.1f}%** and Test RMSE by **{test_drop:.1f}%**."
+    if linear:
+        reduction = (linear["CV_RMSE"] - best["CV_RMSE"]) / linear["CV_RMSE"] * 100
+        summary.append(
+            f"Relative to Linear Regression, the selected model reduced mean outer CV RMSE by **{reduction:.1f}%** on this synthetic benchmark."
         )
-
-    if poly_row and best_name == "Polynomial Regression (Degree 2, Ridge)":
-        lines.append(
-            "- **Why Degree-2 Polynomial + Ridge Excels Here:** Applying `PolynomialFeatures(degree=2)` to standardized numeric inputs directly models smooth quadratic thermal surges (`temperature_c²`) and cross-terms (`temperature_c × appliance_count`, `temperature_c × household_size`), while `Ridge` regularization controls multicollinearity."
-        )
-
-    if dt_row and rf_row:
-        lines.append(
-            f"- **vs. Tree Ensembles:** A single Decision Tree Regressor (Outer CV RMSE `{dt_row['CV_RMSE']:.2f} kWh`, Test RMSE `{dt_row['Test_RMSE']:.2f} kWh`) has higher variance across folds, while Random Forest Regressor (Outer CV RMSE `{rf_row['CV_RMSE']:.2f} kWh`, Test RMSE `{rf_row['Test_RMSE']:.2f} kWh`) reduces tree variance via bagging but still approximates smooth continuous curves with step functions."
-        )
-
-    return "\n".join(lines)
+    return "\n\n".join(summary)
 
 
-# ---------------------------------------------------------------------------
-# Initialize State & Load Artifacts
-# ---------------------------------------------------------------------------
-init_session_state()
-metadata = load_metadata()
-pipeline, load_status, used_fallback = load_pipeline(metadata)
-
-# ---------------------------------------------------------------------------
-# Sidebar — Demo Presets, Household Inputs & Tariff Settings
-# ---------------------------------------------------------------------------
-with st.sidebar:
-    st.header("Demo Presets")
-    st.caption("Load a representative household profile in one click:")
-    for key, preset in DEMO_PRESETS.items():
-        st.button(
-            preset["label"],
-            key=f"preset_{key}",
-            on_click=apply_preset,
-            args=(key,),
-            width="stretch",
-        )
-
-    st.divider()
-    st.header("Household Details")
-    st.caption(f"Current profile: **{st.session_state['active_preset']}**")
-
-    household_size = st.slider(
-        "Household Size (Members)",
-        min_value=1,
-        max_value=8,
-        step=1,
-        key="household_size",
-        help="Total number of people living in the household.",
-    )
-    previous_usage = st.number_input(
-        "Previous Month Usage (kWh)",
-        min_value=60.0,
-        max_value=1000.0,
-        step=10.0,
-        key="previous_usage_kwh",
-        help="Electricity units consumed in the previous billing cycle.",
-    )
-    season = st.selectbox(
-        "Season",
-        options=["Summer", "Monsoon", "Winter", "Spring"],
-        key="season",
-        help="Current seasonal condition affecting cooling or heating demand.",
-    )
-    temperature_c = st.slider(
-        "Average Ambient Temperature (°C)",
-        min_value=10.0,
-        max_value=45.0,
-        step=0.5,
-        key="temperature_c",
-        help="Average monthly ambient temperature in your city.",
-    )
-    appliance_count = st.slider(
-        "Major Appliances Count",
-        min_value=2,
-        max_value=18,
-        step=1,
-        key="appliance_count",
-        help="Number of active major appliances (AC, fridge, geyser, TV, washer, etc.).",
-    )
-
-    with st.expander("Bill Tariff Settings (Optional)", expanded=False):
-        tariff_mode = st.radio(
-            "Tariff Mode",
-            options=["Illustrative Slab Estimate", "Custom Local Tariff"],
-            index=0,
-            help="Use the illustrative slab estimate or supply a verified local utility tariff.",
-        )
-        custom_rate_inr = 8.0
-        custom_fixed_inr = 130.0
-        if tariff_mode == "Custom Local Tariff":
-            custom_rate_inr = st.number_input(
-                "Verified Unit Rate (₹/kWh)",
-                min_value=1.0,
-                max_value=25.0,
-                value=8.0,
-                step=0.25,
-            )
-            custom_fixed_inr = st.number_input(
-                "Monthly Fixed Charge (₹)",
-                min_value=0.0,
-                max_value=1000.0,
-                value=130.0,
-                step=10.0,
-            )
-
-    st.divider()
-    if used_fallback:
-        st.warning(f"Model Status: {load_status}")
+def safe_chart(path: Path, caption: str | None = None) -> None:
+    if path.exists():
+        st.image(str(path), use_container_width=True)
+        if caption:
+            st.caption(caption)
     else:
-        st.caption(f"Model Status: {load_status}")
-    if metadata:
-        st.caption(f"Active Model: **{metadata.get('best_model', 'N/A')}**")
-        st.caption(f"Params: `{format_hyperparams(metadata.get('best_model_hyperparameters'))}`")
+        st.info(f"Chart not found: {path.name}")
 
+
+# ---------------------------------------------------------------------------
+# Load model artifacts
+# ---------------------------------------------------------------------------
+try:
+    metadata = load_metadata()
+    pipeline, load_status, used_fallback = load_pipeline(metadata)
+except Exception as exc:
+    st.error(f"Unable to initialise the prediction system: {exc}")
+    st.stop()
+
+init_state()
 
 # ---------------------------------------------------------------------------
 # Header
 # ---------------------------------------------------------------------------
+dataset_info = metadata.get("dataset", {})
+best_name = metadata.get("best_model", "Selected model")
 st.markdown(
-    """
-    <div class="hero-box">
-        <p class="hero-title">⚡ Residential Electricity Consumption Predictor</p>
-        <p class="hero-sub">
-            Machine Learning Regression System (Case Study No. 189) — Predict monthly household energy
-            usage (kWh) from previous consumption, ambient temperature, household size, appliance count, and season.
+    f"""
+    <div class="hero">
+        <div class="hero-kicker">WattWise · Machine Learning Lab · Case Study 189</div>
+        <div class="hero-title">Understand your household's energy forecast.</div>
+        <p class="hero-copy">
+            Explore how household size, recent electricity use, temperature, appliances
+            and season shape an estimated monthly consumption.
         </p>
+        <span class="hero-tag">Supervised learning · Regression · {dataset_info.get('total_records', 1000):,} synthetic records</span>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 # ---------------------------------------------------------------------------
-# Tabs
+# Household scenario selection
 # ---------------------------------------------------------------------------
-tab_predict, tab_models, tab_insights = st.tabs(
-    ["🔮 Predict & What-If Analysis", "📊 Four-Model Comparison", "🔍 Feature & Error Analysis"]
+st.markdown('<div class="eyebrow">01 / HOUSEHOLD PROFILE</div>', unsafe_allow_html=True)
+st.markdown("## Start with a household scenario")
+st.markdown(
+    '<p class="section-note">Choose a ready-made example or adjust the inputs below. '
+    'The forecast updates using the saved machine-learning pipeline.</p>',
+    unsafe_allow_html=True,
 )
 
-# --- TAB 1: PREDICTION & WHAT-IF ---
-with tab_predict:
-    base_input = {
-        "household_size": int(household_size),
-        "previous_usage_kwh": float(previous_usage),
-        "temperature_c": float(temperature_c),
-        "appliance_count": int(appliance_count),
-        "season": season,
-    }
-    input_df = pd.DataFrame([base_input])
-
-    predicted_kwh = float(pipeline.predict(input_df)[0])
-    delta_kwh = predicted_kwh - float(previous_usage)
-    delta_pct = (delta_kwh / max(float(previous_usage), 1.0)) * 100.0
-
-    if predicted_kwh < 330:
-        tier_label, tier_cls = "Low Consumption Tier", "badge-low"
-    elif predicted_kwh < 540:
-        tier_label, tier_cls = "Moderate Consumption Tier", "badge-med"
-    else:
-        tier_label, tier_cls = "High Consumption Tier", "badge-high"
-
-    col_left, col_right = st.columns([1.25, 1.0], gap="large")
-
-    with col_left:
+preset_cols = st.columns(3)
+for col, key in zip(preset_cols, PRESETS):
+    preset = PRESETS[key]
+    with col:
         st.markdown(
-            f"""
-            <div class="result-card">
-                <div class="result-label">Estimated Monthly Consumption</div>
-                <div class="result-value">{predicted_kwh:.1f} kWh</div>
-                <span class="badge {tier_cls}">{tier_label}</span>
-            </div>
-            """,
+            f'<div class="preset-card"><div class="preset-card-title">{preset["label"]}</div>'
+            f'<div class="preset-card-copy">{preset["description"]}</div></div>',
             unsafe_allow_html=True,
         )
-
-        m1, m2, m3 = st.columns(3)
-        m1.metric("vs. Last Month", f"{delta_kwh:+.1f} kWh", f"{delta_pct:+.1f}%")
-        m2.metric("Daily Average", f"{predicted_kwh / 30.0:.1f} kWh/day")
-        if tariff_mode == "Custom Local Tariff":
-            custom_bill = estimate_bill_custom_inr(
-                predicted_kwh, custom_rate_inr, custom_fixed_inr
-            )
-            m3.metric("Bill (Custom Tariff)", f"₹{custom_bill:,.0f}")
-        else:
-            bill_low, bill_high = estimate_bill_illustrative_inr(predicted_kwh)
-            m3.metric("Illustrative Bill*", f"₹{bill_low:,.0f}–{bill_high:,.0f}")
-
-        if tariff_mode == "Custom Local Tariff":
-            st.caption(
-                f"Calculated using supplied local tariff: ₹{custom_rate_inr:.2f}/kWh + ₹{custom_fixed_inr:.0f} fixed charge."
-            )
-        else:
-            st.caption(
-                "*Illustrative estimate only (sample tiered slab ₹4.70–₹12.00/kWh + ₹130 fixed charge); "
-                "switch to Custom Local Tariff in the sidebar to enter a verified utility rate."
-            )
-
-        st.subheader("Tailored Energy-Saving Recommendations")
-        for tip in get_energy_tips(temperature_c, appliance_count, season, predicted_kwh):
-            st.markdown(f"- {tip}")
-
-    with col_right:
-        st.subheader("Input Profile Summary")
-        summary_df = pd.DataFrame(
-            {
-                "Parameter": [
-                    "Household Size",
-                    "Previous Month Usage",
-                    "Ambient Temperature",
-                    "Major Appliances",
-                    "Season",
-                ],
-                "Value": [
-                    f"{household_size} members",
-                    f"{previous_usage:.1f} kWh",
-                    f"{temperature_c:.1f} °C",
-                    f"{appliance_count} appliances",
-                    season,
-                ],
-            }
+        st.button(
+            "Use this profile",
+            key=f"use_{key}",
+            type="primary" if st.session_state["active_preset"] == key else "secondary",
+            use_container_width=True,
+            on_click=set_preset,
+            args=(key,),
         )
-        st.dataframe(summary_df, width="stretch", hide_index=True)
 
-        if metadata:
-            best_row = next(
-                (r for r in metadata["model_comparison"] if r["Model"] == metadata["best_model"]),
-                None,
-            )
-            if best_row:
-                st.info(
-                    f"**Model Accuracy (Synthetic Benchmark):** The selected "
-                    f"**{metadata['best_model']}** achieved Outer 5-Fold CV RMSE of **±{best_row['CV_RMSE']:.2f} kWh** "
-                    f"and untouched Test MAE of **±{best_row['Test_MAE']:.2f} kWh** "
-                    f"(Test R² = **{best_row['Test_R2']:.4f}**)."
+with st.container(border=True):
+    controls = st.columns([0.85, 1.15, 0.9, 1.0, 0.9])
+    with controls[0]:
+        household_size = st.slider(
+            "People", 1, 8, step=1, key="household_size",
+            help="Number of people living in the household.",
+        )
+    with controls[1]:
+        previous_usage = st.number_input(
+            "Previous use (kWh)", min_value=60.0, max_value=1000.0,
+            step=10.0, key="previous_usage_kwh",
+        )
+    with controls[2]:
+        temperature = st.slider(
+            "Temperature (°C)", 10.0, 45.0, step=0.5, key="temperature_c",
+        )
+    with controls[3]:
+        appliances = st.slider(
+            "Active appliances", 2, 18, step=1, key="appliance_count",
+        )
+    with controls[4]:
+        season = st.selectbox(
+            "Season", ["Summer", "Monsoon", "Winter", "Spring"], key="season",
+        )
+
+    with st.expander("Optional electricity tariff estimate"):
+        tariff_mode = st.radio(
+            "Estimate type",
+            ["Illustrative example", "Enter my tariff"],
+            horizontal=True,
+        )
+        custom_rate = 8.0
+        custom_fixed = 130.0
+        if tariff_mode == "Enter my tariff":
+            t1, t2 = st.columns(2)
+            with t1:
+                custom_rate = st.number_input(
+                    "Your unit rate (₹/kWh)", min_value=0.1,
+                    max_value=50.0, value=8.0, step=0.25,
+                )
+            with t2:
+                custom_fixed = st.number_input(
+                    "Fixed monthly charge (₹)", min_value=0.0,
+                    max_value=5000.0, value=130.0, step=10.0,
                 )
 
-    st.divider()
-    st.subheader("Live What-If Sensitivity Analysis (Using Selected Model)")
-    st.caption(
-        "Evaluates single-factor changes directly through the active Scikit-Learn pipeline while holding all other household inputs constant."
+input_frame = pd.DataFrame([{
+    "household_size": int(household_size),
+    "previous_usage_kwh": float(previous_usage),
+    "temperature_c": float(temperature),
+    "appliance_count": int(appliances),
+    "season": season,
+}])
+predicted = float(pipeline.predict(input_frame)[0])
+change = predicted - float(previous_usage)
+change_pct = change / max(float(previous_usage), 1.0) * 100
+daily_avg = predicted / 30.0
+
+if tariff_mode == "Enter my tariff":
+    bill_text = f"₹{estimate_bill_custom_inr(predicted, custom_rate, custom_fixed):,.0f}"
+    bill_note = "Calculated from the tariff values you entered."
+else:
+    low, high = estimate_bill_illustrative_inr(predicted)
+    bill_text = f"₹{low:,.0f}–{high:,.0f}"
+    bill_note = "Illustrative only; not an official utility bill."
+
+# ---------------------------------------------------------------------------
+# Forecast overview and navigation
+# ---------------------------------------------------------------------------
+st.markdown('<div class="eyebrow">02 / FORECAST</div>', unsafe_allow_html=True)
+st.markdown("## Your estimated monthly consumption")
+forecast_cols = st.columns([1.35, 1, 1, 1])
+with forecast_cols[0]:
+    st.markdown(
+        f"""
+        <div class="forecast-card">
+            <div class="forecast-label">Estimated monthly consumption</div>
+            <div class="forecast-value">{predicted:,.1f}</div>
+            <div class="forecast-unit">kilowatt-hours · kWh</div>
+            <div class="forecast-meta">Powered by {best_name}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
+with forecast_cols[1]:
+    st.markdown(metric_card("CHANGE VS. PREVIOUS MONTH", f"{change:+,.1f} kWh", f"{change_pct:+.1f}% relative to previous use"), unsafe_allow_html=True)
+with forecast_cols[2]:
+    st.markdown(metric_card("AVERAGE PER DAY", f"{daily_avg:,.1f} kWh", "Based on a 30-day month"), unsafe_allow_html=True)
+with forecast_cols[3]:
+    st.markdown(metric_card("ESTIMATED BILL", bill_text, bill_note), unsafe_allow_html=True)
 
-    temp_shift = 4.0
-    app_drop = 2 if appliance_count > 2 else 1
-    prev_shift = 50.0 if previous_usage >= 110.0 else max(10.0, previous_usage - 60.0)
+st.markdown(
+    f'<div class="disclaimer"><strong>Dataset transparency.</strong> This model was trained on '
+    f'{dataset_info.get("total_records", 1000):,} synthetically generated records for an academic case study. '
+    f'Its scores describe performance on this generated dataset and do not establish accuracy on real household meter data. '
+    f'Bill values are illustrative unless you provide a verified local tariff.</div>',
+    unsafe_allow_html=True,
+)
 
-    whatif_scenarios = [
+tab_overview, tab_models, tab_insights = st.tabs(
+    ["Forecast details", "Model evaluation", "Consumption drivers"]
+)
+
+with tab_overview:
+    left, right = st.columns([1.15, 0.85], gap="large")
+    with left:
+        st.markdown("### What is shaping this estimate?")
+        st.markdown(
+            '<p class="section-note">The forecast uses five household inputs. '
+            'These are the values currently being passed to the fitted model.</p>',
+            unsafe_allow_html=True,
+        )
+        profile = pd.DataFrame([
+            ("People in household", f"{household_size}"),
+            ("Previous monthly use", f"{previous_usage:,.1f} kWh"),
+            ("Average temperature", f"{temperature:.1f} °C"),
+            ("Active appliances", f"{appliances}"),
+            ("Season", season),
+        ], columns=["Input", "Current value"])
+        st.dataframe(profile, use_container_width=True, hide_index=True)
+    with right:
+        st.markdown("### Practical energy observations")
+        for tip in energy_tips(temperature, appliances, season, predicted):
+            st.markdown(f'<div class="insight">{tip}</div>', unsafe_allow_html=True)
+        st.caption("These are general observations, not personalised engineering or tariff advice.")
+
+    st.divider()
+    st.markdown("### What-if analysis")
+    st.markdown(
+        '<p class="section-note">Change one input at a time. All other household details stay fixed, '
+        'and each scenario is evaluated by the same selected model.</p>',
+        unsafe_allow_html=True,
+    )
+    app_reduction = min(2, max(0, appliances - 2))
+    prev_reduction = min(50.0, max(0.0, previous_usage - 60.0))
+    scenarios = [
         (
-            f"Temperature +{temp_shift:.0f} °C",
-            {**base_input, "temperature_c": float(temperature_c + temp_shift)},
-            f"{temperature_c:.1f} → {temperature_c + temp_shift:.1f} °C",
+            "Warmer conditions",
+            {**input_frame.iloc[0].to_dict(), "temperature_c": float(min(45.0, temperature + 4.0))},
+            f"Temperature +{min(4.0, 45.0 - temperature):.1f} °C",
         ),
         (
-            f"Reduce Appliances (-{app_drop})",
-            {**base_input, "appliance_count": int(appliance_count - app_drop)},
-            f"{appliance_count} → {appliance_count - app_drop} appliances",
+            "Fewer appliances",
+            {**input_frame.iloc[0].to_dict(), "appliance_count": int(appliances - app_reduction)},
+            f"{app_reduction} fewer appliances",
         ),
         (
-            f"Lower Previous Usage (-{prev_shift:.0f} kWh)",
-            {**base_input, "previous_usage_kwh": float(previous_usage - prev_shift)},
-            f"{previous_usage:.0f} → {previous_usage - prev_shift:.0f} kWh",
-        ),
-        (
-            f"Higher Previous Usage (+50 kWh)",
-            {**base_input, "previous_usage_kwh": float(previous_usage + 50.0)},
-            f"{previous_usage:.0f} → {previous_usage + 50.0:.0f} kWh",
+            "Lower previous usage",
+            {**input_frame.iloc[0].to_dict(), "previous_usage_kwh": float(previous_usage - prev_reduction)},
+            f"Previous use −{prev_reduction:.0f} kWh",
         ),
     ]
-
-    scenario_df = pd.DataFrame([row for _, row, _ in whatif_scenarios])
-    scenario_preds = pipeline.predict(scenario_df)
-
-    w_cols = st.columns(4)
-    whatif_table_rows = []
-    for col, (label, _, detail), new_pred in zip(w_cols, whatif_scenarios, scenario_preds):
-        diff = float(new_pred) - predicted_kwh
-        col.metric(label, f"{float(new_pred):.1f} kWh", f"{diff:+.1f} kWh", delta_color="inverse")
-        col.caption(detail)
-        whatif_table_rows.append(
-            {
-                "Scenario": label,
-                "Input Change": detail,
-                "New Prediction (kWh)": round(float(new_pred), 1),
-                "Change vs. Baseline (kWh)": f"{diff:+.1f}",
-            }
-        )
-
-    with st.expander("View What-If Comparison Table"):
-        st.dataframe(pd.DataFrame(whatif_table_rows), width="stretch", hide_index=True)
-
-    st.caption(
-        "Note: Predictions are generated from a model trained on a 1,000-record synthetic dataset "
-        "(seed=42) for academic demonstration and do not establish real-world utility meter accuracy."
-    )
-
-# --- TAB 2: FOUR-MODEL COMPARISON ---
-with tab_models:
-    st.subheader("Nested Cross-Validation & Held-Out Test Comparison (4 Models)")
-    if metadata and "model_comparison" in metadata:
-        exp_cfg = metadata.get("experiment_config", {})
-        st.caption(
-            f"Methodology: {exp_cfg.get('outer_cv_folds', 5)}-Fold Outer CV × "
-            f"{exp_cfg.get('inner_cv_folds', 5)}-Fold Inner CV tuning strictly on the 80% training split "
-            f"({metadata['dataset']['train_records']} rows). Winning model selected by lowest mean Outer CV RMSE "
-            f"before evaluating once on the untouched 20% test set ({metadata['dataset']['test_records']} rows)."
-        )
-
-        comp_rows = []
-        for r in metadata["model_comparison"]:
-            comp_rows.append(
-                {
-                    "Model": r["Model"],
-                    "Outer CV MAE": f"{r['CV_MAE']:.2f}",
-                    "Outer CV RMSE": f"{r['CV_RMSE']:.2f} ± {r.get('CV_RMSE_STD', 0):.2f}",
-                    "Outer CV R²": f"{r['CV_R2']:.4f}",
-                    "Test MAE (kWh)": f"{r['Test_MAE']:.2f}",
-                    "Test RMSE (kWh)": f"{r['Test_RMSE']:.2f}",
-                    "Test R²": f"{r['Test_R2']:.4f}",
-                    "Tuned Hyperparameters": format_hyperparams(r.get("Hyperparameters")),
-                }
+    scenario_frame = pd.DataFrame([item[1] for item in scenarios])
+    scenario_predictions = pipeline.predict(scenario_frame)
+    scenario_cols = st.columns(3)
+    for col, (title, _, detail), value in zip(scenario_cols, scenarios, scenario_predictions):
+        delta = float(value) - predicted
+        with col:
+            st.markdown(
+                f"""
+                <div class="scenario-card">
+                    <div class="scenario-title">{title}</div>
+                    <div class="scenario-value">{float(value):,.1f} kWh</div>
+                    <div class="scenario-delta">{delta:+,.1f} kWh vs. current estimate</div>
+                    <div class="scenario-detail">{detail}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
-        st.dataframe(pd.DataFrame(comp_rows), width="stretch", hide_index=True)
-        st.markdown(build_dynamic_selection_summary(metadata))
 
-    chart_comp = GRAPHS_DIR / "04_model_comparison.png"
-    chart_avp = GRAPHS_DIR / "05_actual_vs_predicted.png"
-    if chart_comp.exists():
-        st.image(str(chart_comp), width="stretch")
-    if chart_avp.exists():
-        st.image(str(chart_avp), width="stretch")
+with tab_models:
+    st.markdown('<div class="eyebrow">MODEL BENCHMARK</div>', unsafe_allow_html=True)
+    st.markdown("### Comparing the four regression approaches")
+    cfg = metadata.get("experiment_config", {})
+    st.markdown(
+        f'<p class="section-note">Nested validation: {cfg.get("outer_cv_folds", 5)} outer folds × '
+        f'{cfg.get("inner_cv_folds", 5)} inner tuning folds on the training split. '
+        f'Model selection uses outer CV RMSE; the held-out test set is reserved for final evaluation.</p>',
+        unsafe_allow_html=True,
+    )
+    comparison = metadata.get("model_comparison", [])
+    table_rows = []
+    for row in comparison:
+        table_rows.append({
+            "Regression model": row["Model"],
+            "CV MAE (kWh)": row["CV_MAE"],
+            "CV RMSE (kWh)": f'{row["CV_RMSE"]:.2f} ± {row.get("CV_RMSE_STD", 0):.2f}',
+            "CV R²": row["CV_R2"],
+            "Test MAE (kWh)": row["Test_MAE"],
+            "Test RMSE (kWh)": row["Test_RMSE"],
+            "Test R²": row["Test_R2"],
+        })
+    st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
+    st.markdown(
+        f'<div class="insight">{dynamic_model_summary(metadata)}</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown("### Visual model comparison")
+    safe_chart(GRAPHS / "04_model_comparison.png")
+    safe_chart(GRAPHS / "05_actual_vs_predicted.png", "Points closer to the diagonal indicate predictions closer to observed test values.")
+    with st.expander("View selected model configuration"):
+        st.json(metadata.get("best_model_hyperparameters", {}))
 
-# --- TAB 3: FEATURE & ERROR ANALYSIS ---
 with tab_insights:
-    st.subheader("Major Factors Driving Electricity Consumption")
-    if metadata and "feature_importance" in metadata:
-        fi_df = pd.DataFrame(metadata["feature_importance"])[
-            ["Feature_Label", "RMSE_Increase_kWh", "Importance_Pct"]
-        ]
-        fi_df.columns = [
-            "Factor",
-            "Test RMSE Increase When Shuffled (kWh)",
-            "Relative Importance (%)",
-        ]
-        st.dataframe(fi_df, width="stretch", hide_index=True)
-
-        top_feat = metadata["feature_importance"][0]
-        second_feat = metadata["feature_importance"][1]
-        st.caption(
-            f"Permutation importance measures how much Test RMSE increases when a feature is shuffled "
-            f"while holding the others fixed. **{top_feat['Feature_Label']}** ({top_feat['Importance_Pct']:.2f}%) "
-            f"and **{second_feat['Feature_Label']}** ({second_feat['Importance_Pct']:.2f}%) cause the largest accuracy drops."
+    st.markdown('<div class="eyebrow">MODEL INTERPRETATION</div>', unsafe_allow_html=True)
+    st.markdown("### Which inputs matter most?")
+    st.markdown(
+        '<p class="section-note">Permutation importance measures how much the model error increases '
+        'when one feature is shuffled. A larger increase means the model relied more on that feature '
+        'for this held-out dataset.</p>',
+        unsafe_allow_html=True,
+    )
+    importance = metadata.get("feature_importance", [])
+    if importance:
+        top = importance[0]
+        second = importance[1] if len(importance) > 1 else None
+        st.markdown(
+            f'<div class="insight"><strong>{top["Feature_Label"]}</strong> is the largest measured driver '
+            f'({top["Importance_Pct"]:.2f}%). '
+            + (f'{second["Feature_Label"]} follows at {second["Importance_Pct"]:.2f}%.' if second else '')
+            + '</div>',
+            unsafe_allow_html=True,
         )
-
-    c1, c2 = st.columns(2)
-    with c1:
-        if (GRAPHS_DIR / "07_feature_importance.png").exists():
-            st.image(str(GRAPHS_DIR / "07_feature_importance.png"), width="stretch")
-    with c2:
-        if (GRAPHS_DIR / "02_correlation_heatmap.png").exists():
-            st.image(str(GRAPHS_DIR / "02_correlation_heatmap.png"), width="stretch")
-
-    if (GRAPHS_DIR / "06_residuals_analysis.png").exists():
-        st.subheader("Residual & Prediction Error Diagnostics")
-        st.image(str(GRAPHS_DIR / "06_residuals_analysis.png"), width="stretch")
+    safe_chart(GRAPHS / "07_feature_importance.png")
+    st.divider()
+    st.markdown("### Relationships and prediction errors")
+    chart_cols = st.columns(2)
+    with chart_cols[0]:
+        safe_chart(GRAPHS / "02_correlation_heatmap.png", "Correlation is association, not proof of causation.")
+    with chart_cols[1]:
+        safe_chart(GRAPHS / "03_seasonal_consumption.png", "Seasonal distributions and the temperature-consumption pattern in the generated data.")
+    safe_chart(GRAPHS / "06_residuals_analysis.png", "Residual = actual consumption − predicted consumption. Patterns may indicate systematic model error.")
+    with st.expander("How to read MAE, RMSE and R²"):
         st.markdown(
             """
-            **Why Prediction Error Matters in Energy Forecasting:**
-            - **Under-prediction** leaves households with unexpected electricity bills and causes utility planners to underestimate peak grid demand (risking load-shedding or costly spot-market power purchases).
-            - **Over-prediction** inflates household monthly budgets and leads to unnecessary energy reserve allocation.
-            - **RMSE vs. MAE:** Because RMSE squares errors before averaging, it penalizes large summer heatwave outliers more heavily than MAE, ensuring reliable performance during extreme weather.
+            - **MAE:** Average absolute prediction error, expressed in kWh. Lower is better.
+            - **RMSE:** Square-root of average squared error. It penalises larger errors more strongly. Lower is better.
+            - **R²:** Proportion of target variation explained by the model relative to a mean baseline. Higher is generally better; it is not a percentage of predictions that are correct.
             """
         )
+
+# ---------------------------------------------------------------------------
+# Project information and model status
+# ---------------------------------------------------------------------------
+with st.expander("About this academic project"):
+    d1, d2 = st.columns(2)
+    with d1:
+        st.markdown(
+            f"""
+            **Case Study 189 — Electricity Consumption Prediction**
+
+            - Dataset records: {dataset_info.get('total_records', 1000):,}
+            - Training / test split: {dataset_info.get('train_records', 800)} / {dataset_info.get('test_records', 200)}
+            - Selected model: {best_name}
+            - Pipeline status: {load_status}
+            """
+        )
+    with d2:
+        st.markdown(
+            """
+            **How the application works**
+
+            1. Household inputs are collected.
+            2. The saved Scikit-Learn pipeline performs preprocessing.
+            3. The selected regression model estimates monthly kWh.
+            4. The interface displays the estimate and model diagnostics.
+            """
+        )
+    if used_fallback:
+        st.warning("The saved model could not be loaded. The app rebuilt the selected estimator from the training split.")
+
+st.markdown(
+    '<div class="footer-line">WattWise · Academic machine-learning demonstration · Case Study 189</div>',
+    unsafe_allow_html=True,
+)
