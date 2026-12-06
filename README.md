@@ -1,8 +1,8 @@
 # Electricity Consumption Prediction System (Case Study No. 189)
 
-A complete end-to-end **Supervised Machine Learning (Regression)** system that predicts monthly residential electricity consumption (in kWh) based on previous usage, household size, ambient temperature, appliance count, and seasonal conditions.
+An end-to-end **Supervised Machine Learning (Regression)** system that predicts monthly residential electricity consumption (in kWh) from household size, previous month's usage, ambient temperature, active appliance count, and season.
 
-Built for **B.Tech CSE Semester III — Machine Learning Fundamentals (CO5)** and ready for deployment on **Streamlit Community Cloud**.
+Built for **B.Tech CSE Semester III — Machine Learning Fundamentals (CO5)** and structured for **Streamlit Community Cloud** deployment.
 
 ---
 
@@ -10,83 +10,126 @@ Built for **B.Tech CSE Semester III — Machine Learning Fundamentals (CO5)** an
 
 ```text
 Electricity_Consumption_Prediction/
-├── app.py                                      # Interactive Streamlit web application
-├── requirements.txt                            # Python dependencies for local & cloud deployment
-├── README.md                                   # Project documentation
+├── app.py                                              # Interactive Streamlit web application
+├── requirements.txt                                    # Tested deployment dependencies
+├── README.md                                           # Synchronized project documentation
 ├── data/
-│   └── electricity_consumption.csv             # 1,000 residential household records
+│   └── electricity_consumption.csv                     # 1,000-record synthetic dataset (seed=42)
 ├── src/
-│   ├── generate_dataset.py                     # Reproducible synthetic dataset generator (seed=42)
-│   └── train_models.py                         # Leakage-free pipeline training, CV, evaluation & plots
+│   ├── generate_dataset.py                             # Reproducible synthetic dataset generator
+│   └── train_models.py                                 # Nested CV training, evaluation & plots
 ├── models/
-│   ├── electricity_consumption_pipeline.joblib # Saved best Scikit-Learn Pipeline (Joblib)
-│   └── model_metadata.json                     # Verified metrics & feature importances
+│   ├── electricity_consumption_pipeline.joblib         # Serialized winning Pipeline (compress=3)
+│   └── model_metadata.json                             # Ground-truth metrics, config & versions
 ├── notebooks/
-│   └── electricity_consumption_prediction.ipynb # Full EDA, model comparison & evaluation notebook
-├── graphs/                                     # Publication-grade EDA & evaluation plots
+│   ├── electricity_consumption_prediction.ipynb        # Executed 4-model case study notebook
+│   └── ml_fundamentals_syllabus_companion.ipynb        # Executed Sem III syllabus companion (Modules I–IX)
+├── tests/
+│   └── test_pipeline.py                                # Automated pytest verification suite
+├── graphs/                                             # Generated EDA & evaluation visualizations
+├── screenshots/                                        # Verified live Streamlit app screenshots
 └── docs/
-    └── Short_Report.md                         # One-page model & deployment summary report
+    ├── Short_Report.md                                 # Synchronized one-page report source
+    └── Case_Study_189_One_Page_Report.pdf              # Strictly one-page formatted PDF report
 ```
 
 ---
 
-## Dataset Summary
+## Dataset & Preprocessing Summary
 
-- **Records:** 1,000 residential households (`800` train / `200` held-out test, 80:20 split)
+- **Records:** `1,000` synthetic residential household records (`800` training / `200` untouched test, 80:20 split, `random_state=42`).
+- **Synthetic Data Disclaimer:** The dataset is generated via `src/generate_dataset.py` using physical and seasonal modeling rules (non-linear cooling surges above 28 °C and winter heating loads below 18 °C). Evaluation metrics reflect performance on this synthetic distribution and **do not establish real-world utility forecasting accuracy**.
 - **Features:**
-  - `household_size`: Number of residents (1–8)
-  - `previous_usage_kwh`: Previous month's electricity usage in kWh
-  - `temperature_c`: Average ambient temperature in °C (10–44 °C, seasonal distribution)
-  - `appliance_count`: Number of active major appliances (2–18)
-  - `season`: Categorical (`Summer`, `Monsoon`, `Winter`, `Spring`)
-- **Target:** `electricity_consumption_kwh` (mean: `440.97 kWh`, median: `418.30 kWh`, range: `103.2–998.9 kWh`)
-- **Missing Values:** 15 realistic missing entries (`temperature_c`: 8, `previous_usage_kwh`: 7) handled inside the Scikit-Learn `Pipeline` via `SimpleImputer(strategy="median")` to prevent data leakage.
+  - `household_size`: Number of residents (1–8; mean `3.96`)
+  - `previous_usage_kwh`: Prior month's usage in kWh (range `92.5–827.9`; mean `392.15`)
+  - `temperature_c`: Average ambient temperature in °C (range `10.3–44.0`; mean `27.33`)
+  - `appliance_count`: Number of active major appliances (2–18; mean `8.28`)
+  - `season`: Categorical (`Summer`: 308, `Winter`: 258, `Monsoon`: 237, `Spring`: 197)
+- **Target:** `electricity_consumption_kwh` (mean `440.97 kWh`, median `418.30 kWh`, std `156.49 kWh`, range `103.2–998.9 kWh`; `0` missing values).
+- **Leakage-Free Preprocessing (`ColumnTransformer` + `Pipeline`):**
+  - Numeric features: median `SimpleImputer` → `StandardScaler` (with `PolynomialFeatures(degree=2, include_bias=False)` applied inside the numeric branch prior to scaling for Polynomial Ridge).
+  - Categorical feature (`season`): most-frequent `SimpleImputer` → `OneHotEncoder(handle_unknown="ignore")`.
+  - Handles the `15` missing input values (`temperature_c`: 8, `previous_usage_kwh`: 7) strictly within CV folds with zero test leakage.
 
 ---
 
-## Model Comparison (5-Fold CV & Held-Out Test Set)
+## Nested Cross-Validation & Four-Model Comparison
 
-All three regression models share the same leakage-free `ColumnTransformer` preprocessing pipeline (`SimpleImputer` + `StandardScaler` for numeric features; `SimpleImputer` + `OneHotEncoder` for `season`).
+To prevent hyperparameter selection bias and test-set leakage, all four candidates were evaluated via **Nested Cross-Validation** (`5` outer folds × `5` inner `GridSearchCV` folds) on the `800`-record training split. The winning model was selected strictly by **lowest mean outer CV RMSE** before evaluating once on the untouched `200`-record test set.
 
-| Model | 5-Fold CV MAE | 5-Fold CV RMSE | 5-Fold CV R² | Test MAE (kWh) | Test RMSE (kWh) | Test R² |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Linear Regression | 28.20 | 37.36 | 0.9397 | 29.02 | 40.09 | 0.9445 |
-| Decision Tree Regressor (Tuned) | 30.48 | 39.64 | 0.9323 | 28.18 | 35.40 | 0.9567 |
-| **Random Forest Regressor (Tuned)** | **21.61** | **28.89** | **0.9639** | **22.70** | **28.84** | **0.9713** |
+| Model | Outer CV MAE | Outer CV RMSE (± Std) | Outer CV R² | Test MAE (kWh) | Test RMSE (kWh) | Test R² | Tuned Hyperparameters |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| Linear Regression | 28.20 | 37.36 ± 1.95 | 0.9397 | 29.02 | 40.09 | 0.9445 | Default |
+| **Polynomial Regression (Degree 2, Ridge)** | **17.09** | **22.79 ± 2.08** | **0.9776** | **16.88** | **21.57** | **0.9839** | `alpha=0.1` |
+| Decision Tree Regressor | 30.53 | 39.67 ± 3.96 | 0.9322 | 27.13 | 34.78 | 0.9582 | `max_depth=10, min_samples_leaf=2, min_samples_split=5` |
+| Random Forest Regressor | 21.62 | 28.93 ± 3.65 | 0.9638 | 22.70 | 28.84 | 0.9713 | `n_estimators=250, max_depth=None, min_samples_leaf=1` |
 
-**Selected Model:** **Random Forest Regressor** (`n_estimators=250`, `max_depth=12`, `min_samples_leaf=2`)
-- Reduces Test RMSE by **28.1%** compared to Linear Regression (`40.09` → `28.84 kWh`) by capturing non-linear cooling surges above 28 °C and temperature × appliance interactions.
-- Outperforms a single Decision Tree by averaging 250 trees, reducing prediction variance across folds.
+**Why Polynomial Regression (Degree 2, Ridge) Won:**
+- Reduces Outer CV RMSE by **39.0%** (`37.36` → `22.79 kWh`) and Test RMSE by **46.2%** (`40.09` → `21.57 kWh`) compared to Linear Regression.
+- Captures smooth quadratic thermal surges (`temperature_c²`) and interaction effects (`temperature_c × appliance_count`, `temperature_c × household_size`) directly, while `Ridge` L2 regularization (`alpha=0.1`) controls multicollinearity.
+- Outperforms Decision Tree and Random Forest ensembles, which approximate smooth continuous curves using rectangular step regions.
 
-![Model Comparison](graphs/04_model_comparison.png)
+![Four-Model Comparison](graphs/04_model_comparison.png)
 
 ---
 
-## Feature Importance (Permutation Importance)
+## Feature Importance & Error Analysis
 
-| Rank | Feature | RMSE Increase When Shuffled (kWh) | Relative Importance (%) |
+Held-out test permutation importance (20 repeats, scoring by RMSE increase when shuffled):
+
+| Rank | Feature | Test RMSE Increase (kWh) | Relative Importance (%) |
 | :---: | :--- | :---: | :---: |
-| 1 | Previous Usage (kWh) | +141.52 | 59.46% |
-| 2 | Ambient Temperature (°C) | +72.55 | 30.48% |
-| 3 | Appliance Count | +14.52 | 6.10% |
-| 4 | Season | +6.38 | 2.68% |
-| 5 | Household Size | +3.05 | 1.28% |
+| 1 | Ambient Temperature (°C) | +81.63 | 33.13% |
+| 2 | Previous Usage (kWh) | +58.84 | 23.88% |
+| 3 | Appliance Count | +57.29 | 23.25% |
+| 4 | Household Size | +33.32 | 13.52% |
+| 5 | Season | +15.30 | 6.21% |
 
-![Feature Importance](graphs/07_feature_importance.png)
+**Why Prediction Errors Matter:** Under-prediction exposes households to unexpected bills and causes utilities to under-provision peak grid demand during heatwaves, while over-prediction inflates monthly budgets and reserves excess capacity. Tracking **RMSE** alongside **MAE** penalizes large heatwave errors heavily.
+
+![Permutation Feature Importance](graphs/07_feature_importance.png)
+
+---
+
+## Live Application Evidence (`screenshots/`)
+
+### 1. Prediction, Demo Presets & Live What-If Sensitivity
+![Prediction and What-If Demo](screenshots/01_prediction_summer_demo.png)
+
+### 2. Four-Model Nested CV & Test Comparison
+![Four-Model Comparison Tab](screenshots/02_model_comparison_tab.png)
+
+### 3. Feature Importance & Residual Error Diagnostics
+![Feature and Error Analysis Tab](screenshots/03_feature_error_analysis_tab.png)
+
+---
+
+## Notebooks & Automated Testing
+
+- **Main Case Study Notebook:** [notebooks/electricity_consumption_prediction.ipynb](notebooks/electricity_consumption_prediction.ipynb) — complete executed workflow with inline plots, nested CV, 4-model comparison, Joblib export, and inference verification.
+- **Semester III Syllabus Companion:** [notebooks/ml_fundamentals_syllabus_companion.ipynb](notebooks/ml_fundamentals_syllabus_companion.ipynb) — standalone beginner-friendly guide covering Modules I–IX (NumPy/Pandas/Matplotlib, Preprocessing, Regression vs. Classification, Cross-Validation & Confusion Matrices, K-Means/Hierarchical Clustering, PCA/Bagging/Boosting, Perceptron/MLPClassifier, Joblib & Deployment) with runnable Scikit-Learn demos, exercises, and viva Q&As.
+- **Automated Test Suite:** `tests/test_pipeline.py` (`10` passing tests verified via `pytest -v`).
 
 ---
 
 ## Running Locally
 
 ```bash
-# 1. Install dependencies
+# 1. Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Install runtime dependencies
 pip install -r requirements.txt
 
-# 2. (Optional) Regenerate dataset and retrain models
+# 3. (Optional) Regenerate dataset & retrain models
 python src/generate_dataset.py
 python src/train_models.py
 
-# 3. Launch the Streamlit web app
+# 4. Run automated tests (requires pytest)
+pytest -v
+
+# 5. Launch the Streamlit application
 streamlit run app.py
 ```
 
@@ -94,7 +137,7 @@ streamlit run app.py
 
 ## Deploying to Streamlit Community Cloud
 
-1. Push this folder (`Electricity_Consumption_Prediction`) to a public GitHub repository.
-2. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-3. Click **New app**, select your repository, branch (`main`), and main file path (`app.py`).
-4. Click **Deploy** — Streamlit Cloud will install `requirements.txt` and publish your public URL.
+1. Push the repository to GitHub (`main` branch).
+2. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
+3. Click **New app**, select the repository, branch (`main`), and main file path (`app.py`).
+4. Click **Deploy** — Streamlit Cloud installs `requirements.txt` and serves the pre-trained `models/electricity_consumption_pipeline.joblib` artifact (with exact architecture/hyperparameter fallback from `models/model_metadata.json` if needed).

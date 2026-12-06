@@ -2,48 +2,166 @@
   "project": "Electricity Consumption Prediction System",
   "case_study": "Case Study No. 189",
   "dataset": {
+    "is_synthetic": true,
+    "source_generator": "src/generate_dataset.py",
+    "random_state": 42,
     "total_records": 1000,
     "train_records": 800,
     "test_records": 200,
     "missing_values_imputed": 15,
+    "missing_values_by_column": {
+      "household_size": 0,
+      "previous_usage_kwh": 7,
+      "temperature_c": 8,
+      "appliance_count": 0,
+      "season": 0,
+      "electricity_consumption_kwh": 0
+    },
+    "target_missing_values": 0,
     "target_mean_kwh": 440.97,
     "target_median_kwh": 418.3,
+    "target_std_kwh": 156.49,
     "target_min_kwh": 103.2,
-    "target_max_kwh": 998.9
+    "target_max_kwh": 998.9,
+    "feature_summary": {
+      "household_size": {
+        "mean": 3.96,
+        "median": 4.0,
+        "std": 1.67,
+        "min": 1.0,
+        "max": 8.0
+      },
+      "previous_usage_kwh": {
+        "mean": 392.15,
+        "median": 384.2,
+        "std": 125.78,
+        "min": 92.5,
+        "max": 827.9
+      },
+      "temperature_c": {
+        "mean": 27.33,
+        "median": 27.65,
+        "std": 7.22,
+        "min": 10.3,
+        "max": 44.0
+      },
+      "appliance_count": {
+        "mean": 8.28,
+        "median": 8.0,
+        "std": 3.19,
+        "min": 2.0,
+        "max": 18.0
+      }
+    },
+    "season_distribution": {
+      "Summer": 308,
+      "Winter": 258,
+      "Monsoon": 237,
+      "Spring": 197
+    },
+    "disclaimer": "This dataset is synthetically generated using physical and seasonal rules for educational ML evaluation. Model scores reflect performance on this synthetic distribution and do not establish real-world utility forecasting accuracy."
   },
-  "best_model": "Random Forest Regressor",
+  "experiment_config": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "outer_cv_folds": 5,
+    "inner_cv_folds": 5,
+    "selection_criterion": "Lowest mean Outer 5-Fold CV RMSE (test set excluded from selection and tuning)",
+    "scoring_metrics": [
+      "MAE",
+      "RMSE",
+      "R2"
+    ]
+  },
+  "library_versions": {
+    "python": "3.14.8",
+    "scikit_learn": "1.9.1",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0",
+    "matplotlib": "3.11.2",
+    "streamlit": "1.68.0"
+  },
+  "best_model": "Polynomial Regression (Degree 2, Ridge)",
+  "best_model_hyperparameters": {
+    "alpha": 0.1
+  },
+  "model_artifact": {
+    "path": "models/electricity_consumption_pipeline.joblib",
+    "compression": "compress=3",
+    "size_mb": 0.002
+  },
   "model_comparison": [
     {
       "Model": "Linear Regression",
       "CV_MAE": 28.2,
+      "CV_MAE_STD": 1.35,
       "CV_RMSE": 37.36,
+      "CV_RMSE_STD": 1.95,
       "CV_R2": 0.9397,
+      "CV_R2_STD": 0.004,
       "Test_MAE": 29.02,
       "Test_RMSE": 40.09,
       "Test_R2": 0.9445,
+      "Hyperparameters": {},
       "Best_Params": {}
     },
     {
-      "Model": "Decision Tree Regressor",
-      "CV_MAE": 30.48,
-      "CV_RMSE": 39.64,
-      "CV_R2": 0.9323,
-      "Test_MAE": 28.18,
-      "Test_RMSE": 35.4,
-      "Test_R2": 0.9567,
+      "Model": "Polynomial Regression (Degree 2, Ridge)",
+      "CV_MAE": 17.09,
+      "CV_MAE_STD": 1.47,
+      "CV_RMSE": 22.79,
+      "CV_RMSE_STD": 2.08,
+      "CV_R2": 0.9776,
+      "CV_R2_STD": 0.0027,
+      "Test_MAE": 16.88,
+      "Test_RMSE": 21.57,
+      "Test_R2": 0.9839,
+      "Hyperparameters": {
+        "alpha": 0.1
+      },
       "Best_Params": {
-        "model__max_depth": null,
-        "model__min_samples_leaf": 2
+        "model__alpha": 0.1
+      }
+    },
+    {
+      "Model": "Decision Tree Regressor",
+      "CV_MAE": 30.53,
+      "CV_MAE_STD": 1.99,
+      "CV_RMSE": 39.67,
+      "CV_RMSE_STD": 3.96,
+      "CV_R2": 0.9322,
+      "CV_R2_STD": 0.0075,
+      "Test_MAE": 27.13,
+      "Test_RMSE": 34.78,
+      "Test_R2": 0.9582,
+      "Hyperparameters": {
+        "max_depth": 10,
+        "min_samples_leaf": 2,
+        "min_samples_split": 5
+      },
+      "Best_Params": {
+        "model__max_depth": 10,
+        "model__min_samples_leaf": 2,
+        "model__min_samples_split": 5
       }
     },
     {
       "Model": "Random Forest Regressor",
-      "CV_MAE": 21.61,
-      "CV_RMSE": 28.89,
-      "CV_R2": 0.9639,
+      "CV_MAE": 21.62,
+      "CV_MAE_STD": 1.63,
+      "CV_RMSE": 28.93,
+      "CV_RMSE_STD": 3.65,
+      "CV_R2": 0.9638,
+      "CV_R2_STD": 0.0067,
       "Test_MAE": 22.7,
       "Test_RMSE": 28.84,
       "Test_R2": 0.9713,
+      "Hyperparameters": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "n_estimators": 250
+      },
       "Best_Params": {
         "model__max_depth": null,
         "model__min_samples_leaf": 1,
@@ -53,34 +171,34 @@
   ],
   "feature_importance": [
     {
-      "Feature": "previous_usage_kwh",
-      "Feature_Label": "Previous Usage (kWh)",
-      "RMSE_Increase_kWh": 141.52,
-      "Importance_Pct": 59.46
-    },
-    {
       "Feature": "temperature_c",
       "Feature_Label": "Ambient Temperature (\u00b0C)",
-      "RMSE_Increase_kWh": 72.55,
-      "Importance_Pct": 30.48
+      "RMSE_Increase_kWh": 81.63,
+      "Importance_Pct": 33.13
+    },
+    {
+      "Feature": "previous_usage_kwh",
+      "Feature_Label": "Previous Usage (kWh)",
+      "RMSE_Increase_kWh": 58.84,
+      "Importance_Pct": 23.88
     },
     {
       "Feature": "appliance_count",
       "Feature_Label": "Appliance Count",
-      "RMSE_Increase_kWh": 14.52,
-      "Importance_Pct": 6.1
-    },
-    {
-      "Feature": "season",
-      "Feature_Label": "Season",
-      "RMSE_Increase_kWh": 6.38,
-      "Importance_Pct": 2.68
+      "RMSE_Increase_kWh": 57.29,
+      "Importance_Pct": 23.25
     },
     {
       "Feature": "household_size",
       "Feature_Label": "Household Size",
-      "RMSE_Increase_kWh": 3.05,
-      "Importance_Pct": 1.28
+      "RMSE_Increase_kWh": 33.32,
+      "Importance_Pct": 13.52
+    },
+    {
+      "Feature": "season",
+      "Feature_Label": "Season",
+      "RMSE_Increase_kWh": 15.3,
+      "Importance_Pct": 6.21
     }
   ]
 }

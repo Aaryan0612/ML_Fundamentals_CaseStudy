@@ -2,40 +2,41 @@
 
 **Course:** Machine Learning Fundamentals (B.Tech CSE, Semester III)  
 **Case Study:** Case Study No. 189 | Module: Supervised Learning – Regression (CO5)  
-**Deliverable:** End-to-End Regression Pipeline & Deployed Streamlit Application
+**Deliverable:** End-to-End Regression Pipeline, Automated Tests & Streamlit Application
 
 ---
 
-## 1. Problem Statement & Objective
+## 1. Problem Statement & Synthetic Dataset Design
 
-Residential electricity providers need accurate monthly consumption forecasts to help households budget energy expenses and to plan peak grid capacity. This project builds a supervised regression system that estimates a household's monthly electricity consumption (in kWh) from five inputs: **previous month's usage**, **household size**, **average ambient temperature**, **major appliance count**, and **season**.
+Accurate monthly residential electricity forecasting (kWh) supports household utility budgeting and grid peak-capacity planning. This system predicts `electricity_consumption_kwh` (mean `440.97 kWh`, median `418.30 kWh`, range `103.2–998.9 kWh`) from five inputs: `household_size`, `previous_usage_kwh`, `temperature_c`, `appliance_count`, and `season`.
 
-## 2. Dataset & Preprocessing Pipeline
+The **1,000-record dataset** (`src/generate_dataset.py`, fixed seed `42`) is **synthetically generated** using physical and seasonal modeling rules (non-linear AC cooling surges above 28 °C, winter heating loads below 18 °C, and `15` missing input values: `temperature_c`: 8, `previous_usage_kwh`: 7; `0` missing target values). *Disclaimer: Metrics reflect performance on this synthetic benchmark and do not establish real-world utility meter forecasting accuracy.*
 
-A realistic synthetic dataset of **1,000 residential records** was generated (`src/generate_dataset.py`, fixed seed `42`) incorporating seasonal temperature distributions, household appliance baselines, non-linear summer cooling surges above 28 °C, winter heating loads below 18 °C, and 15 realistic missing entries (`temperature_c`: 8, `previous_usage_kwh`: 7).
+## 2. Leakage-Free Preprocessing & Nested Cross-Validation
 
-To prevent **data leakage**, the data was split **80:20** (`800` training / `200` test records) before fitting any transformers. All preprocessing was encapsulated inside a Scikit-Learn `ColumnTransformer` + `Pipeline`:
-- **Numeric features** (`household_size`, `previous_usage_kwh`, `temperature_c`, `appliance_count`): `SimpleImputer(strategy="median")` followed by `StandardScaler()`.
-- **Categorical feature** (`season`): `SimpleImputer(strategy="most_frequent")` followed by `OneHotEncoder(handle_unknown="ignore")`.
+To prevent data leakage, an **80:20 train/test split** (`800` training / `200` untouched test records, `random_state=42`) was performed before fitting any transformer. All preprocessing is encapsulated inside a Scikit-Learn `ColumnTransformer` + `Pipeline`:
+- **Numeric features** (`household_size`, `previous_usage_kwh`, `temperature_c`, `appliance_count`): median `SimpleImputer` followed by `StandardScaler` (with `PolynomialFeatures(degree=2, include_bias=False)` inside the numeric branch prior to scaling for Polynomial Ridge).
+- **Categorical feature** (`season`): most-frequent `SimpleImputer` followed by `OneHotEncoder(handle_unknown="ignore")`.
 
-## 3. Model Comparison & Selection Justification
+Model selection used **Nested Cross-Validation** (`5`-fold outer CV × `5`-fold inner `GridSearchCV`) strictly on the 800-row training split, choosing the winner by **lowest mean outer CV RMSE** without touching the test set. Final models were then tuned on the full training set and evaluated once on the untouched test set.
 
-Three regression algorithms were trained using 5-fold Cross-Validation (`GridSearchCV` for tree hyperparameters) and evaluated on the held-out 20% test set:
+## 3. Four-Model Comparison & Selection Justification
 
-| Model | CV MAE (kWh) | CV RMSE (kWh) | CV R² | Test MAE (kWh) | Test RMSE (kWh) | Test R² |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Linear Regression | 28.20 | 37.36 | 0.9397 | 29.02 | 40.09 | 0.9445 |
-| Decision Tree Regressor (Tuned) | 30.48 | 39.64 | 0.9323 | 28.18 | 35.40 | 0.9567 |
-| **Random Forest Regressor (Tuned)** | **21.61** | **28.89** | **0.9639** | **22.70** | **28.84** | **0.9713** |
+| Model | Outer CV MAE | Outer CV RMSE (± Std) | Outer CV R² | Test MAE (kWh) | Test RMSE (kWh) | Test R² | Tuned Hyperparameters |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| Linear Regression | 28.20 | 37.36 ± 1.95 | 0.9397 | 29.02 | 40.09 | 0.9445 | Default |
+| **Polynomial Regression (Degree 2, Ridge)** | **17.09** | **22.79 ± 2.08** | **0.9776** | **16.88** | **21.57** | **0.9839** | `alpha=0.1` |
+| Decision Tree Regressor | 30.53 | 39.67 ± 3.96 | 0.9322 | 27.13 | 34.78 | 0.9582 | `max_depth=10, min_samples_leaf=2, min_samples_split=5` |
+| Random Forest Regressor | 21.62 | 28.93 ± 3.65 | 0.9638 | 22.70 | 28.84 | 0.9713 | `n_estimators=250, max_depth=None, min_samples_leaf=1` |
 
-**Justification:** Linear Regression assumes a strictly linear relationship and underfits non-linear summer AC load spikes (Test RMSE `40.09 kWh`). A single Decision Tree captures non-linearity (`35.40 kWh`) but exhibits higher variance across folds. **Random Forest Regressor** (ensemble of 250 trees, `max_depth=12`, `min_samples_leaf=2`) reduces variance while preserving non-linear interactions, achieving the lowest Test MAE (**22.70 kWh**), lowest Test RMSE (**28.84 kWh**), and highest Test R² (**0.9713**).
+**Justification:** **Polynomial Regression (Degree 2, Ridge)** (`alpha=0.1`) won with the lowest Outer CV RMSE (`22.79 kWh`) and achieved Test MAE `16.88 kWh`, Test RMSE `21.57 kWh`, and Test R² `0.9839`. It cuts Outer CV RMSE by **39.0%** and Test RMSE by **46.2%** versus Linear Regression by modeling smooth quadratic thermal surges (`temperature_c²`) and `temperature_c × appliance_count` interactions while controlling multicollinearity with L2 regularization, outperforming step-wise tree approximations.
 
-## 4. Feature Analysis & Importance of Prediction Error
+## 4. Permutation Feature Importance & Error Significance
 
-Permutation importance on the test set identified **Previous Usage (59.46%)** and **Ambient Temperature (30.48%)** as the primary drivers of consumption, followed by **Appliance Count (6.10%)**, **Season (2.68%)**, and **Household Size (1.28%)** (whose effect is partly captured through previous usage and appliance count).
+Held-out test permutation importance ranks the features as: **Ambient Temperature (°C)** (`33.13%`, `+81.63 kWh`), **Previous Usage (kWh)** (`23.88%`, `+58.84 kWh`), **Appliance Count** (`23.25%`, `+57.29 kWh`), **Household Size** (`13.52%`, `+33.32 kWh`), and **Season** (`6.21%`, `+15.30 kWh`).
 
-Minimizing prediction error is operationally critical: **under-prediction** causes unexpected utility bills for households and peak-load shortages for providers, while **over-prediction** inflates household budgets and wastes grid reserve capacity. Tracking **RMSE** alongside **MAE** ensures large heatwave-driven errors are penalized heavily.
+Minimizing prediction error is operationally critical: **under-prediction** leaves households with unexpected bills and utilities short of peak capacity, whereas **over-prediction** inflates household budgets and wastes reserve generation. Tracking **RMSE** alongside **MAE** penalizes large summer heatwave errors heavily.
 
-## 5. Serialization & Deployment Process
+## 5. Serialization, Verification & Deployment
 
-The winning Scikit-Learn `Pipeline` (preprocessing + Random Forest model) was serialized as a single artifact (`models/electricity_consumption_pipeline.joblib`) using **Joblib** so inference applies the exact same imputation, scaling, and encoding transformations. A **Streamlit** web application (`app.py`) loads this pipeline to provide real-time kWh predictions, approximate INR bill ranges, usage deltas, tailored energy-saving tips, and interactive model/feature diagnostics. The repository (`app.py`, `models/`, `requirements.txt`, `README.md`) is structured for one-click deployment on **Streamlit Community Cloud**.
+The winning Scikit-Learn `Pipeline` is serialized with Joblib (`models/electricity_consumption_pipeline.joblib`, `compress=3`, `0.002 MB`) alongside synchronized `models/model_metadata.json`, verified via an automated `pytest` suite (`tests/test_pipeline.py`), and served through `app.py` with one-click demo presets, live what-if sensitivity analysis, illustrative/custom tariff bill estimation, and dynamic four-model analytics ready for **Streamlit Community Cloud**.
