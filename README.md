@@ -93,14 +93,16 @@ Held-out test permutation importance (20 repeats, scoring by RMSE increase when 
 
 ## Live Application Evidence (`screenshots/`)
 
-### 1. Prediction, Demo Presets & Live What-If Sensitivity
-![Prediction and What-If Demo](screenshots/01_prediction_summer_demo.png)
+Captured from the refreshed **WattWise** Streamlit interface (configured via `.streamlit/config.toml` and hosted live at [electricity-predictor-production.up.railway.app](https://electricity-predictor-production.up.railway.app)):
 
-### 2. Four-Model Nested CV & Test Comparison
-![Four-Model Comparison Tab](screenshots/02_model_comparison_tab.png)
+### 1. Household Scenario Presets, Forecast & What-If Analysis (`Forecast details`)
+![WattWise Forecast and What-If Demo](screenshots/01_prediction_summer_demo.png)
 
-### 3. Feature Importance & Residual Error Diagnostics
-![Feature and Error Analysis Tab](screenshots/03_feature_error_analysis_tab.png)
+### 2. Four-Model Nested CV & Held-Out Test Comparison (`Model evaluation`)
+![WattWise Model Evaluation Tab](screenshots/02_model_comparison_tab.png)
+
+### 3. Permutation Importance, Correlations & Error Diagnostics (`Consumption drivers`)
+![WattWise Consumption Drivers Tab](screenshots/03_feature_error_analysis_tab.png)
 
 ---
 
@@ -158,10 +160,10 @@ The detailed report covers the problem definition, data dictionary, dataset prof
 - **Short technical summary:** [docs/Short_Report.md](docs/Short_Report.md)
 - **Existing one-page PDF summary:** [docs/Case_Study_189_One_Page_Report.pdf](docs/Case_Study_189_One_Page_Report.pdf)
 
-Before final submission, complete the student/faculty details and add the verified Streamlit deployment URL.
+## Streamlit Interface Refresh (WattWise)
 
-## Streamlit Interface Refresh
-
-The Streamlit interface has been redesigned as a cleaner energy-analytics dashboard under the WattWise visual identity. The updated layout includes a prominent forecast panel, compact consumption KPIs, household scenario presets, what-if analysis, a dedicated model evaluation view, and a separate consumption-driver view. The shared theme is configured in `.streamlit/config.toml`.
-
-**Screenshot note:** the images currently stored under `screenshots/` were captured before this latest visual refresh. Recapture the three demo screenshots after running the updated app, then replace the older images before final submission.
+The Streamlit interface uses the **WattWise** energy-analytics layout configured in `.streamlit/config.toml` (light palette with `#087E78` primary accent and `#F5F8F7` surface background):
+- **Household Scenario Presets & Inputs:** Inline cards (`Apartment`, `Family home`, `Large household`) plus five live household/weather controls and an optional local tariff override.
+- **Forecast Summary & What-If Analysis:** Prominent monthly kWh forecast card, KPI strip (change vs. prior month, daily average, illustrative bill range), tailored observations, and single-factor counterfactuals evaluated by the selected pipeline.
+- **Model Evaluation & Consumption Drivers:** Dedicated tabs for four-model nested CV vs. test metrics, actual-vs-predicted scatter, permutation importance, correlation matrix, and residual diagnostics.
+- **Screenshots:** All three images in `screenshots/` have been recaptured from the updated WattWise interface.
