@@ -805,10 +805,8 @@ with tab_models:
             "Test R²": row["Test_R2"],
         })
     st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
-    st.markdown(
-        f'<div class="insight">{dynamic_model_summary(metadata)}</div>',
-        unsafe_allow_html=True,
-    )
+    # Render model-selection prose as Markdown so emphasis and metrics remain readable.
+    st.markdown(dynamic_model_summary(metadata))
     st.markdown("### Visual model comparison")
     safe_chart(GRAPHS / "04_model_comparison.png")
     safe_chart(GRAPHS / "05_actual_vs_predicted.png", "Points closer to the diagonal indicate predictions closer to observed test values.")
