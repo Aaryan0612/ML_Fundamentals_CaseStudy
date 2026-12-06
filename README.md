@@ -141,3 +141,22 @@ streamlit run app.py
 2. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
 3. Click **New app**, select the repository, branch (`main`), and main file path (`app.py`).
 4. Click **Deploy** — Streamlit Cloud installs `requirements.txt` and serves the pre-trained `models/electricity_consumption_pipeline.joblib` artifact (with exact architecture/hyperparameter fallback from `models/model_metadata.json` if needed).
+
+
+---
+
+## Full Academic Project Report
+
+The detailed report covers the problem definition, data dictionary, dataset profile, exploratory analysis, preprocessing, nested cross-validation, regression theory, metric interpretation, four-model results, permutation importance, application architecture, verification, limitations and references.
+
+- **Full report source (Markdown):** [docs/Project_Report.md](docs/Project_Report.md)
+- **Short technical summary:** [docs/Short_Report.md](docs/Short_Report.md)
+- **Existing one-page PDF summary:** [docs/Case_Study_189_One_Page_Report.pdf](docs/Case_Study_189_One_Page_Report.pdf)
+
+Before final submission, complete the student/faculty details and add the verified Streamlit deployment URL.
+
+## Streamlit Interface Refresh
+
+The Streamlit interface has been redesigned as a cleaner energy-analytics dashboard under the WattWise visual identity. The updated layout includes a prominent forecast panel, compact consumption KPIs, household scenario presets, what-if analysis, a dedicated model evaluation view, and a separate consumption-driver view. The shared theme is configured in `.streamlit/config.toml`.
+
+**Screenshot note:** the images currently stored under `screenshots/` were captured before this latest visual refresh. Recapture the three demo screenshots after running the updated app, then replace the older images before final submission.
