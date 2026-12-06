@@ -1,0 +1,86 @@
+{
+  "project": "Electricity Consumption Prediction System",
+  "case_study": "Case Study No. 189",
+  "dataset": {
+    "total_records": 1000,
+    "train_records": 800,
+    "test_records": 200,
+    "missing_values_imputed": 15,
+    "target_mean_kwh": 440.97,
+    "target_median_kwh": 418.3,
+    "target_min_kwh": 103.2,
+    "target_max_kwh": 998.9
+  },
+  "best_model": "Random Forest Regressor",
+  "model_comparison": [
+    {
+      "Model": "Linear Regression",
+      "CV_MAE": 28.2,
+      "CV_RMSE": 37.36,
+      "CV_R2": 0.9397,
+      "Test_MAE": 29.02,
+      "Test_RMSE": 40.09,
+      "Test_R2": 0.9445,
+      "Best_Params": {}
+    },
+    {
+      "Model": "Decision Tree Regressor",
+      "CV_MAE": 30.48,
+      "CV_RMSE": 39.64,
+      "CV_R2": 0.9323,
+      "Test_MAE": 28.18,
+      "Test_RMSE": 35.4,
+      "Test_R2": 0.9567,
+      "Best_Params": {
+        "model__max_depth": null,
+        "model__min_samples_leaf": 2
+      }
+    },
+    {
+      "Model": "Random Forest Regressor",
+      "CV_MAE": 21.61,
+      "CV_RMSE": 28.89,
+      "CV_R2": 0.9639,
+      "Test_MAE": 22.7,
+      "Test_RMSE": 28.84,
+      "Test_R2": 0.9713,
+      "Best_Params": {
+        "model__max_depth": null,
+        "model__min_samples_leaf": 1,
+        "model__n_estimators": 250
+      }
+    }
+  ],
+  "feature_importance": [
+    {
+      "Feature": "previous_usage_kwh",
+      "Feature_Label": "Previous Usage (kWh)",
+      "RMSE_Increase_kWh": 141.52,
+      "Importance_Pct": 59.46
+    },
+    {
+      "Feature": "temperature_c",
+      "Feature_Label": "Ambient Temperature (\u00b0C)",
+      "RMSE_Increase_kWh": 72.55,
+      "Importance_Pct": 30.48
+    },
+    {
+      "Feature": "appliance_count",
+      "Feature_Label": "Appliance Count",
+      "RMSE_Increase_kWh": 14.52,
+      "Importance_Pct": 6.1
+    },
+    {
+      "Feature": "season",
+      "Feature_Label": "Season",
+      "RMSE_Increase_kWh": 6.38,
+      "Importance_Pct": 2.68
+    },
+    {
+      "Feature": "household_size",
+      "Feature_Label": "Household Size",
+      "RMSE_Increase_kWh": 3.05,
+      "Importance_Pct": 1.28
+    }
+  ]
+}
