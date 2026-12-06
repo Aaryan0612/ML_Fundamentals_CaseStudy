@@ -2,7 +2,7 @@
 ## Case Study No. 189 — Machine Learning Fundamentals
 **B.Tech Computer Science and Engineering · Semester III · Academic Year 2026–2027**
 
-> **Submission fields to complete:** Student name: [Student name] · Roll number: [Roll number] · Faculty/guide: [Faculty name] · Institution: [Institution name]
+> **Submission fields to complete:** Student name: Aaryan Kuchekar · Roll number: [Roll number] · Faculty/guide: [Faculty name] · Institution: ITM Skills University, Kharghar
 
 ---
 
