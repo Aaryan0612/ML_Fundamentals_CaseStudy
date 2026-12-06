@@ -2,7 +2,7 @@
 
 An end-to-end **Supervised Machine Learning (Regression)** system that predicts monthly residential electricity consumption (in kWh) from household size, previous month's usage, ambient temperature, active appliance count, and season.
 
-Built for **B.Tech CSE Semester III — Machine Learning Fundamentals (CO5)** and structured for **Streamlit Community Cloud** deployment.
+Built for **B.Tech CSE Semester III — Machine Learning Fundamentals (CO5)** and hosted live on **Railway** at [electricity-predictor-production.up.railway.app](https://electricity-predictor-production.up.railway.app).
 
 ---
 
@@ -135,7 +135,12 @@ streamlit run app.py
 
 ---
 
-## Deploying to Streamlit Community Cloud
+## Live Deployment (Railway)
+
+- **Live URL:** [https://electricity-predictor-production.up.railway.app](https://electricity-predictor-production.up.railway.app)
+- **Healthcheck:** `/_stcore/health`
+
+### Deploying to Streamlit Community Cloud (Alternative)
 
 1. Push the repository to GitHub (`main` branch).
 2. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
