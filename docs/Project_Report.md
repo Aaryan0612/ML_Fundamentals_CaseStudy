@@ -112,9 +112,7 @@ The training split is evaluated using nested cross-validation:
 - Model selection: lowest mean outer-fold RMSE.
 - Final comparison: candidate models are tuned on the full training split and evaluated on the untouched test split.
 
-![Nested cross-validation](../graphs/04_model_comparison.png)
-
-*Figure 4. The four-model comparison is based on outer cross-validation and held-out test results.*
+In every outer iteration, the inner five-fold search tunes a candidate on the outer-training subset. The tuned estimator is then evaluated on the outer validation fold. This separates hyperparameter selection from performance estimation. The four-model results are presented in Section 7.
 
 The selected pipeline is then serialized using Joblib compression. The pipeline contains preprocessing and the fitted estimator together so inference applies the same transformations as training.
 
