@@ -1,3 +1,5 @@
+> This file is the concise, one-page technical summary. The detailed academic report, with expanded methodology, equations, data analysis, charts, evaluation, limitations and references, is maintained separately at [Project_Report.md](Project_Report.md).
+
 # One-Page Project Report: Electricity Consumption Prediction System
 
 **Course:** Machine Learning Fundamentals (B.Tech CSE, Semester III)  
