@@ -583,16 +583,260 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
 # ---------------------------------------------------------------------------
-# Direct navigation to the separate viva guide page
+# Viva preparation — integrated directly into the main dashboard
 # ---------------------------------------------------------------------------
-st.page_link(
-    "pages/2_Viva_Guide.py",
-    label="Open Viva Guide — formulas, algorithms, nested CV and examiner questions",
-    icon="🎓",
-    use_container_width=True,
+st.divider()
+st.markdown('<div class="eyebrow">EXAM PREPARATION · CASE STUDY 189</div>', unsafe_allow_html=True)
+st.markdown("## Viva guide — learn the project from the actual implementation")
+st.markdown(
+    '<p class="section-note">These learning sections are part of this dashboard. '
+    'No separate page or sidebar is required. Select a topic below.</p>',
+    unsafe_allow_html=True,
 )
-st.caption("The Viva Guide is a separate page; use this link to open it without needing the sidebar.")
+viva_tabs = st.tabs([
+    "Formulas & derivations",
+    "Four algorithms",
+    "Nested CV",
+    "Pipeline & parameters",
+    "Viva traps",
+    "Practical walkthrough",
+])
+
+with viva_tabs[0]:
+    st.subheader("1. Linear Regression")
+    st.markdown("For one input, the model predicts a straight line. With several inputs, it combines their weighted contributions.")
+    st.latex(r"\hat{y}=b_0+b_1x_1+b_2x_2+\cdots+b_px_p")
+    st.markdown("It learns coefficients by minimizing the Sum of Squared Errors (SSE):")
+    st.latex(r"SSE=\sum_{i=1}^{n}(y_i-\hat{y}_i)^2")
+    st.markdown("For simple one-feature regression, the least-squares solution is:")
+    st.latex(r"b_1=\frac{\sum_i(x_i-\bar{x})(y_i-\bar{y})}{\sum_i(x_i-\bar{x})^2}")
+    st.latex(r"b_0=\bar{y}-b_1\bar{x}")
+    st.caption("Weights / coefficients describe feature contributions. The intercept is the baseline term.")
+
+    st.divider()
+    st.subheader("2. Polynomial Regression — Degree 2")
+    st.markdown("Your four numeric inputs are household size (h), previous usage (p), temperature (t), and appliance count (a). Degree 2 generates:")
+    st.latex(r"h,\ p,\ t,\ a,\ h^2,\ p^2,\ t^2,\ a^2")
+    st.latex(r"hp,\ ht,\ ha,\ pt,\ pa,\ ta")
+    st.markdown("That is **4 original + 4 squared + 6 pairwise interaction = 14 numeric features**. It creates new columns, not new household records.")
+    st.latex(r"\hat y=b_0+\sum_{j=1}^{4}b_jx_j+\sum_{j=1}^{4}c_jx_j^2+\sum_{j<k}d_{jk}x_jx_k")
+    st.info("Polynomial regression is curved in the original inputs, but it is still linear in the learned coefficients.")
+
+    st.divider()
+    st.subheader("3. Ridge Regression — alpha")
+    st.latex(r"J(w)=\sum_{i=1}^{n}(y_i-\hat y_i)^2+\alpha\sum_{j=1}^{p}w_j^2")
+    st.markdown("""
+- First term: fit the observed training data.
+- Second term: penalize large coefficients (L2 regularization).
+- Small alpha: weaker penalty. Large alpha: stronger coefficient shrinking.
+- Your selected **alpha is 0.1**, chosen during inner cross-validation.
+""")
+    st.warning("Alpha is a hyperparameter, not accuracy, a weight, a feature, or a learning rate. Ridge usually shrinks coefficients; it does not generally force them to zero.")
+
+    st.divider()
+    st.subheader("4. Decision Tree split")
+    st.latex(r"MSE(S)=\frac{1}{|S|}\sum_{i\in S}(y_i-\bar y_S)^2")
+    st.latex(r"\text{Weighted child MSE}=\frac{n_L}{n}MSE(L)+\frac{n_R}{n}MSE(R)")
+    st.markdown("The tree chooses a feature and threshold that reduce weighted child error. A leaf predicts the mean target of the training rows in that leaf.")
+    st.latex(r"\hat y_{\mathrm{leaf}}=\frac{200+220+240}{3}=220\ \mathrm{kWh}")
+
+    st.divider()
+    st.subheader("5. Random Forest")
+    st.markdown("It trains multiple decision trees using bootstrap samples (sampling rows with replacement), then averages their outputs.")
+    st.latex(r"\hat y_{\mathrm{RF}}(x)=\frac{1}{B}\sum_{b=1}^{B}T_b(x)")
+    st.caption("Your Random Forest uses 250 trees. Averaging can reduce variance, but it is not guaranteed to beat every other model.")
+
+    st.divider()
+    st.subheader("6. Metrics — full worked example")
+    demo = pd.DataFrame({"Actual y":[100,200,300],"Predicted ŷ":[110,190,330]})
+    demo["Residual (actual − predicted)"]=demo["Actual y"]-demo["Predicted ŷ"]
+    demo["Absolute error"]=demo["Residual (actual − predicted)"].abs()
+    demo["Squared error"]=demo["Residual (actual − predicted)"]**2
+    st.dataframe(demo,use_container_width=True,hide_index=True)
+    st.markdown("**MAE — average absolute error:**")
+    st.latex(r"MAE=\frac{10+10+30}{3}=16.67")
+    st.markdown("**MSE — average squared error:**")
+    st.latex(r"MSE=\frac{100+100+900}{3}=366.67")
+    st.markdown("**RMSE — square root of MSE:**")
+    st.latex(r"RMSE=\sqrt{366.67}\approx19.15")
+    st.markdown("**R² — compare squared error with predicting the mean (200):**")
+    st.latex(r"SSE=100+100+900=1100,\quad SST=10000+0+10000=20000")
+    st.latex(r"R^2=1-\frac{SSE}{SST}=1-\frac{1100}{20000}=0.945")
+    st.caption("MAE and RMSE are in kWh; MSE is in kWh². Lower MAE/RMSE is better. Higher R² is generally better; R² is not percentage accuracy. A positive residual means under-prediction; negative means over-prediction.")
+
+with viva_tabs[1]:
+    st.subheader("How each algorithm actually learns")
+    with st.expander("A. Linear Regression — a best-fitting relationship",expanded=True):
+        st.markdown("""
+1. Take the inputs and known consumption targets.
+2. Make predictions from current coefficients.
+3. Calculate residuals: actual minus predicted.
+4. Estimate coefficients that minimize squared residuals.
+5. Use the learned equation for a new household.
+
+**Strength:** fast, simple baseline, interpretable. **Limitation:** a basic linear relationship may miss curves.
+""")
+        st.code("model = LinearRegression()\nmodel.fit(X_train, y_train)\npredictions = model.predict(X_test)",language="python")
+    with st.expander("B. Polynomial Regression + Ridge — your winner",expanded=True):
+        st.markdown("""
+1. Median-impute numeric inputs.
+2. Generate original, squared and pairwise interaction columns.
+3. Standardize the expanded numeric columns.
+4. Impute missing season with the most frequent value and One-Hot Encode it.
+5. Ridge learns coefficients while penalizing large values.
+
+**Why it performed best on this synthetic dataset:** it can represent curved temperature behaviour and interactions such as temperature × appliance count.
+""")
+        st.code("PolynomialFeatures(degree=2, include_bias=False)\nRidge(alpha=0.1)",language="python")
+        st.success("Selected model · Test MAE 16.88 kWh · Test RMSE 21.57 kWh · Test R² 0.9839")
+    with st.expander("C. Decision Tree — learned questions / branches"):
+        st.markdown("""
+1. Consider a feature and threshold, for example temperature ≤ 30°C.
+2. Divide training rows into left and right groups.
+3. Calculate the weighted squared error remaining after the split.
+4. Choose a split that reduces error and repeat.
+5. A new household follows the questions to a leaf; the leaf predicts the mean target of its training rows.
+
+**Strength:** captures non-linear rules and interactions. **Limitation:** a deep tree can memorize training examples.
+""")
+        st.code("max_depth=10\nmin_samples_split=5\nmin_samples_leaf=2\nrandom_state=42",language="python")
+    with st.expander("D. Random Forest — many trees averaged"):
+        st.markdown("""
+1. Draw a bootstrap sample of training rows for each tree.
+2. Train a decision tree on that sample.
+3. Each tree predicts for the new household.
+4. Average all tree predictions.
+
+**Strength:** averaging can reduce variance. **Limitation:** more computation and less interpretability than one tree.
+""")
+        st.code("n_estimators=250\nmax_depth=None\nmin_samples_leaf=1\nn_jobs=1\nrandom_state=42",language="python")
+        st.warning("Project nuance: max_features was not tuned; the installed Scikit-Learn default is 1.0 (all features considered at a split). Bootstrap is enabled by default.")
+    st.dataframe(pd.DataFrame([
+        {"Model":"Linear Regression","Learning mechanism":"Fits linear coefficients","Main trade-off":"Simple; may miss curves"},
+        {"Model":"Polynomial Ridge","Learning mechanism":"Expands features, then fits penalized linear regression","Main trade-off":"Captures curves; requires regularization"},
+        {"Model":"Decision Tree","Learning mechanism":"Learns threshold questions and leaves","Main trade-off":"Interpretable; deep trees may overfit"},
+        {"Model":"Random Forest","Learning mechanism":"Averages many decision trees","Main trade-off":"Can be more stable; more computation"},
+    ]),use_container_width=True,hide_index=True)
+
+with viva_tabs[2]:
+    st.subheader("Nested cross-validation — exact numbers from your project")
+    st.markdown("**First split all 1,000 records:**")
+    c1,c2=st.columns(2)
+    c1.metric("Training portion · 80%","800 records")
+    c2.metric("Final held-out test · 20%","200 records")
+    st.markdown("**Outer 5-fold CV on the 800 training records:**")
+    st.markdown("""
+- Divide 800 into five folds of **160** records.
+- In each round, train on **640** and validate on the other **160**.
+- Every fold gets one turn as outer validation data.
+""")
+    folds=st.columns(5)
+    for i,col in enumerate(folds,1):
+        with col:
+            st.metric(f"Outer fold {i}","160")
+    st.markdown("**Inside one outer round — inner 5-fold tuning:**")
+    st.markdown("""
+- Current outer-training portion = **640**.
+- Divide those 640 into five inner folds of **128**.
+- Each inner round trains on **512** and validates on **128**.
+- GridSearchCV compares hyperparameter settings using the inner validation RMSE.
+- It then refits the selected setting on all **640** outer-training records.
+- The selected estimator is scored on the untouched **160** outer-validation records.
+""")
+    st.info("**Inner CV = tune. Outer CV = evaluate the tuning process. Final 200-record test set = separate final evaluation.**")
+    st.code("outer_cv = KFold(n_splits=5, shuffle=True, random_state=42)\ninner_cv = KFold(n_splits=5, shuffle=True, random_state=42)\n\ntuned = GridSearchCV(pipeline, param_grid, cv=inner_cv,\n                     scoring='neg_root_mean_squared_error')\nouter_scores = cross_validate(tuned, X_train, y_train, cv=outer_cv,\n                              scoring=scoring)",language="python")
+    st.markdown("""
+**Why neg_root_mean_squared_error?** Scikit-Learn uses a higher-is-better scoring convention, so error scores are returned as negative numbers. The project negates them to report positive RMSE.
+
+**After nested CV:** choose the model with the lowest mean outer-CV RMSE; tune the final configuration on all 800 training records; refit on all 800; evaluate once on the 200 held-out test records.
+""")
+
+with viva_tabs[3]:
+    st.subheader("Preprocessing: what happens to the five inputs?")
+    st.dataframe(pd.DataFrame([
+        {"Column":"household_size","Type":"Numeric","Meaning":"Number of residents"},
+        {"Column":"previous_usage_kwh","Type":"Numeric","Meaning":"Previous month's electricity use"},
+        {"Column":"temperature_c","Type":"Numeric","Meaning":"Average ambient temperature"},
+        {"Column":"appliance_count","Type":"Numeric","Meaning":"Active major appliances"},
+        {"Column":"season","Type":"Categorical","Meaning":"Summer / Winter / Monsoon / Spring"},
+        {"Column":"electricity_consumption_kwh","Type":"Target","Meaning":"Monthly consumption to predict"},
+    ]),use_container_width=True,hide_index=True)
+    left,right=st.columns(2)
+    with left:
+        st.markdown("**Numeric branch**")
+        st.markdown("1. Median imputation\n2. Degree-2 polynomial expansion for Polynomial Ridge\n3. StandardScaler")
+    with right:
+        st.markdown("**Categorical branch**")
+        st.markdown("1. Most-frequent imputation\n2. OneHotEncoder\n3. handle_unknown='ignore'")
+    st.markdown("**ColumnTransformer** routes numeric and categorical columns through different branches. **Pipeline** chains preprocessing and the estimator. During cross-validation, each transformer is fitted only on the training fold.")
+    st.latex(r"z=\frac{x-\mu_{\mathrm{train}}}{\sigma_{\mathrm{train}}}")
+    st.caption("The mean and standard deviation are learned on training data and reused for validation/test/new records.")
+    st.markdown("**Why One-Hot Encode season?** Season has no natural ranking. Encoding Summer=1, Winter=2 etc. would incorrectly imply an order.")
+    st.subheader("Actual selected hyperparameters")
+    st.dataframe(pd.DataFrame([
+        {"Model":"Polynomial Ridge","Parameter":"alpha","Value":metadata.get("best_model_hyperparameters",{}).get("alpha",0.1),"Meaning":"Strength of L2 penalty"},
+        {"Model":"Decision Tree","Parameter":"max_depth","Value":10,"Meaning":"Maximum split depth"},
+        {"Model":"Decision Tree","Parameter":"min_samples_split","Value":5,"Meaning":"Minimum records in a node before it may split"},
+        {"Model":"Decision Tree","Parameter":"min_samples_leaf","Value":2,"Meaning":"Minimum records in each leaf"},
+        {"Model":"Random Forest","Parameter":"n_estimators","Value":250,"Meaning":"Number of trees"},
+        {"Model":"Random Forest","Parameter":"max_depth","Value":"None","Meaning":"No explicit maximum depth"},
+        {"Model":"Random Forest","Parameter":"min_samples_leaf","Value":1,"Meaning":"Minimum records in a leaf"},
+        {"Model":"Random Forest","Parameter":"n_jobs","Value":1,"Meaning":"One worker for forest computations"},
+    ]),use_container_width=True,hide_index=True)
+    st.markdown("**Defaults / execution:** Random Forest min_samples_split was not tuned (default 2); max_features was not tuned (default 1.0); bootstrap is enabled by default. random_state=42 makes randomized operations reproducible. GridSearchCV uses n_jobs=-1; the Random Forest itself uses n_jobs=1.")
+    st.subheader("Data leakage — examiner favourite")
+    st.error("Wrong: calculate imputation values, scaling statistics or encoding from all 1,000 rows before the split. That leaks information from validation/test data.")
+    st.success("Correct: split first. Fit preprocessing inside the Pipeline on each training fold, then transform its validation fold using the fitted transformer.")
+    st.subheader("Important model deployment facts")
+    st.markdown("""
+- Joblib saves the **complete pipeline**: preprocessing + estimator.
+- Streamlit loads that pipeline and calls predict for new inputs; it does not retrain for every prediction.
+- Permutation feature importance measures how much model error increases when a feature is shuffled. It measures reliance, **not causation**.
+- The dataset contains 1,000 synthetic records. Strong scores on synthetic data do not prove real-world meter accuracy.
+""")
+
+with viva_tabs[4]:
+    st.subheader("24 examiner traps — read the explanation, not just the answer")
+    traps = [
+        ("Does R² = 0.9839 mean 98.39% accuracy?","No. It means squared error is 98.39% lower than the mean-prediction baseline on this test set. It is not the percentage of correct predictions."),
+        ("Was the winner selected by test RMSE?","No. It was selected using the lowest mean outer-CV RMSE. The 200-record test set was held aside for final evaluation."),
+        ("Is the outer fold the final test set?","No. Outer validation folds come from the 800 training records. The final 200 test records are separate."),
+        ("Does inner CV use the outer validation fold?","No. Inner CV uses only the current outer-training portion. Outer validation stays untouched until scoring."),
+        ("Why does each fold get a turn as validation?","Every record in the training portion is used for validation once, reducing dependence on one lucky split."),
+        ("Why K = 5?","It balances training-set size per round and computation. Five is a practical choice, not a universal law."),
+        ("Why shuffle=True and random_state=42?","Shuffling mixes independent observations before fold creation. random_state makes splits reproducible. Time-series data usually needs chronological splitting instead."),
+        ("Is Polynomial Regression non-linear?","It is non-linear in original inputs but linear in the learned coefficients after feature expansion."),
+        ("What does degree 2 create?","Original numeric columns, their squares and pairwise products. It does not create new rows or target labels."),
+        ("Is alpha the weight?","No. Weights are learned coefficients. Alpha is a hyperparameter controlling Ridge's penalty strength."),
+        ("Is regression intercept/bias the same as bias in bias-variance?","No. Equation bias means intercept. Bias in bias-variance refers to error from overly simplistic assumptions."),
+        ("Why scale numeric features for Ridge?","The L2 penalty acts on coefficient sizes. Scaling gives numeric features comparable scales so the penalty is more balanced."),
+        ("Do Decision Trees need StandardScaler?","Usually not. Threshold-based splits generally do not depend on feature scale. This project uses a shared preprocessor that also scales numeric columns."),
+        ("Does Random Forest always beat a Decision Tree?","No. Averaging can reduce variance, but performance depends on the dataset, features and hyperparameters."),
+        ("Does n_estimators=250 mean 250 layers?","No. It means 250 separate decision trees."),
+        ("What does max_depth=None mean?","No explicit maximum depth is imposed. Other stopping rules and available data still limit growth."),
+        ("min_samples_split vs min_samples_leaf?","min_samples_split is the minimum records at a node before it may split. min_samples_leaf is the minimum records allowed in each resulting leaf."),
+        ("What does n_jobs do?","It controls computational parallelism, not the learning rule. -1 means all available CPU cores; 1 means one worker."),
+        ("Can we prove overfitting from the metadata?","Not conclusively. Training scores are missing. Similar CV and test errors are reassuring, but do not replace train-vs-test scores."),
+        ("Why use synthetic data?","It provides a controlled academic dataset. Good scores on it do not establish real-world accuracy on meter readings."),
+        ("Does feature importance prove temperature causes consumption?","No. Permutation importance measures predictive reliance, not causation."),
+        ("Why save the entire pipeline with Joblib?","It preserves learned preprocessing and the estimator together, so new inputs are transformed consistently."),
+        ("Does Streamlit retrain for every prediction?","No. It loads the saved pipeline and performs inference on the user's input."),
+        ("Why neg_root_mean_squared_error?","Scikit-Learn follows higher-is-better scoring, so error metrics are negated. The project converts them back to positive RMSE."),
+    ]
+    for question,answer in traps:
+        with st.expander(question):
+            st.write(answer)
+    st.warning("Admit the limitations honestly: synthetic data; no real-meter accuracy guarantee; feature importance is not causation; validate on representative real data before deployment.")
+
+with viva_tabs[5]:
+    st.subheader("Practical sequence — from CSV to a new prediction")
+    st.markdown("Recognise this flow: load → split → preprocess inside a Pipeline → fit → evaluate → save the full pipeline → load → predict.")
+    st.code("import pandas as pd\nimport joblib\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import Ridge\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score\nfrom src.train_models import NUMERIC_FEATURES, CATEGORICAL_FEATURES, TARGET_COL, build_preprocessor\n\ndf = pd.read_csv('data/electricity_consumption.csv')\nX = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES]\ny = df[TARGET_COL]\n\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.20, random_state=42\n)\nmodel = Pipeline([\n    ('preprocessor', build_preprocessor(poly_degree=2)),\n    ('model', Ridge(alpha=0.1, random_state=42))\n])\nmodel.fit(X_train, y_train)\npredictions = model.predict(X_test)\nprint('MAE:', mean_absolute_error(y_test, predictions))\nprint('RMSE:', root_mean_squared_error(y_test, predictions))\nprint('R2:', r2_score(y_test, predictions))\n\njoblib.dump(model, 'demo_pipeline.joblib')\nloaded_model = joblib.load('demo_pipeline.joblib')\nnew_household = pd.DataFrame([{\n    'household_size': 4, 'previous_usage_kwh': 410.0,\n    'temperature_c': 38.5, 'appliance_count': 10, 'season': 'Summer'\n}])\nprint('Predicted kWh:', loaded_model.predict(new_household)[0])",language="python")
+    st.info("Selected-model results on the held-out synthetic test set: **MAE 16.88 kWh · RMSE 21.57 kWh · R² 0.9839**. This does not establish real-world meter accuracy.")
+    st.subheader("60-second explanation")
+    st.write("My project predicts monthly household electricity consumption in kWh using household size, previous usage, temperature, appliance count and season. It is supervised regression because the target is continuous. I used 1,000 synthetic records, with 800 for training and 200 held out for final testing. I compared Linear Regression, Polynomial Regression with Ridge, Decision Tree and Random Forest. Nested 5-fold cross-validation tuned settings in the inner loop and evaluated model selection in the outer loop. Polynomial Ridge had the lowest mean outer-CV RMSE. On the held-out synthetic test set, it achieved MAE 16.88 kWh, RMSE 21.57 kWh and R² 0.9839. I saved the full preprocessing-and-model pipeline with Joblib and use it in Streamlit. Since the data is synthetic, these results do not prove real-world accuracy.")
 
 # ---------------------------------------------------------------------------
 # Household scenario selection
