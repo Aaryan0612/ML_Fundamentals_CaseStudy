@@ -1,0 +1,128 @@
+{
+  "app.py": {
+    "mtime": 1796566863.8366308,
+    "seen": 1796622088.5190248,
+    "ast_hash": "1d6afe004998f52ceb62674a95b41b86",
+    "semantic_hash": "1d6afe004998f52ceb62674a95b41b86"
+  },
+  "models/model_metadata.json": {
+    "mtime": 1796561297.916611,
+    "seen": 1796622088.519031,
+    "ast_hash": "d184be9dd72104ad9b8bcbd0c4134294",
+    "semantic_hash": "d184be9dd72104ad9b8bcbd0c4134294"
+  },
+  "src/generate_dataset.py": {
+    "mtime": 1796501093.4835029,
+    "seen": 1796622088.5190341,
+    "ast_hash": "00894da02e790ac41dcef32c50f1e4bb",
+    "semantic_hash": "00894da02e790ac41dcef32c50f1e4bb"
+  },
+  "src/train_models.py": {
+    "mtime": 1796561239.0362415,
+    "seen": 1796622088.5190349,
+    "ast_hash": "bccb6e7e3e8e09430684c906552cec1f",
+    "semantic_hash": "bccb6e7e3e8e09430684c906552cec1f"
+  },
+  "tests/test_pipeline.py": {
+    "mtime": 1796561411.474876,
+    "seen": 1796622088.5190358,
+    "ast_hash": "d0d5c66ef70dd2c4edf733fd0d6bbf20",
+    "semantic_hash": "d0d5c66ef70dd2c4edf733fd0d6bbf20"
+  },
+  "ANTIGRAVITY_INSTRUCTIONS.md": {
+    "mtime": 1796559196.6282384,
+    "seen": 1796622088.519037,
+    "ast_hash": "b8f0595e51195ed6d5813e170abb9d0a",
+    "semantic_hash": "b8f0595e51195ed6d5813e170abb9d0a"
+  },
+  "README.md": {
+    "mtime": 1796567898.820037,
+    "seen": 1796622088.519038,
+    "ast_hash": "272366ef1753998b933003e745edde43",
+    "semantic_hash": "272366ef1753998b933003e745edde43"
+  },
+  "docs/Project_Report.md": {
+    "mtime": 1796566863.8369448,
+    "seen": 1796622088.519039,
+    "ast_hash": "76708debd05f24337767d97f8ab3a097",
+    "semantic_hash": "76708debd05f24337767d97f8ab3a097"
+  },
+  "docs/Short_Report.md": {
+    "mtime": 1796566863.837187,
+    "seen": 1796622088.51904,
+    "ast_hash": "ef7439d7101b03be50658224dd7a85bc",
+    "semantic_hash": "ef7439d7101b03be50658224dd7a85bc"
+  },
+  "requirements.txt": {
+    "mtime": 1796562046.4829566,
+    "seen": 1796622088.519041,
+    "ast_hash": "a3980d61f9c81651da01ca2041a5edff",
+    "semantic_hash": "a3980d61f9c81651da01ca2041a5edff"
+  },
+  "docs/Case_Study_189_One_Page_Report.pdf": {
+    "mtime": 1796561652.1526523,
+    "seen": 1796622088.519042,
+    "ast_hash": "cbf554220faa1cece2b1d0f4e057e0e8",
+    "semantic_hash": "cbf554220faa1cece2b1d0f4e057e0e8"
+  },
+  "graphs/01_eda_distributions.png": {
+    "mtime": 1796561276.0769534,
+    "seen": 1796622088.519043,
+    "ast_hash": "3d0dd6d08c21487712b6f80754981279",
+    "semantic_hash": "3d0dd6d08c21487712b6f80754981279"
+  },
+  "graphs/02_correlation_heatmap.png": {
+    "mtime": 1796561276.1791782,
+    "seen": 1796622088.5190442,
+    "ast_hash": "82b82fdf46dcc2158ce8412aa309f0ba",
+    "semantic_hash": "82b82fdf46dcc2158ce8412aa309f0ba"
+  },
+  "graphs/03_seasonal_consumption.png": {
+    "mtime": 1796561276.2797973,
+    "seen": 1796622088.519045,
+    "ast_hash": "cbf85dacaaa265450a60a9d4c224a0d5",
+    "semantic_hash": "cbf85dacaaa265450a60a9d4c224a0d5"
+  },
+  "graphs/04_model_comparison.png": {
+    "mtime": 1796561297.2390382,
+    "seen": 1796622088.519045,
+    "ast_hash": "64f05d20b3b3824098441f2d4836540e",
+    "semantic_hash": "64f05d20b3b3824098441f2d4836540e"
+  },
+  "graphs/05_actual_vs_predicted.png": {
+    "mtime": 1796561297.2954657,
+    "seen": 1796622088.5190458,
+    "ast_hash": "84e1aa6e1912a8058e2eab6a0da82744",
+    "semantic_hash": "84e1aa6e1912a8058e2eab6a0da82744"
+  },
+  "graphs/06_residuals_analysis.png": {
+    "mtime": 1796561297.4620562,
+    "seen": 1796622088.519047,
+    "ast_hash": "06e4a5039dbd3ebb8132c3eaa8e246aa",
+    "semantic_hash": "06e4a5039dbd3ebb8132c3eaa8e246aa"
+  },
+  "graphs/07_feature_importance.png": {
+    "mtime": 1796561297.5523088,
+    "seen": 1796622088.519048,
+    "ast_hash": "22fd7b6498b5d2b5b389e2ba1442bec2",
+    "semantic_hash": "22fd7b6498b5d2b5b389e2ba1442bec2"
+  },
+  "screenshots/01_prediction_summer_demo.png": {
+    "mtime": 1796567862.0367868,
+    "seen": 1796622088.519049,
+    "ast_hash": "841e3289a023344610108b390f6154fa",
+    "semantic_hash": "841e3289a023344610108b390f6154fa"
+  },
+  "screenshots/02_model_comparison_tab.png": {
+    "mtime": 1796567863.7735372,
+    "seen": 1796622088.51905,
+    "ast_hash": "33e817b2e639a895271e911f23138726",
+    "semantic_hash": "33e817b2e639a895271e911f23138726"
+  },
+  "screenshots/03_feature_error_analysis_tab.png": {
+    "mtime": 1796567865.4492316,
+    "seen": 1796622088.519051,
+    "ast_hash": "e1ba6ba42b78f77fc1d816ebe03728e7",
+    "semantic_hash": "e1ba6ba42b78f77fc1d816ebe03728e7"
+  }
+}

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Fundamentals &amp; Case Study 189 — Interactive Visual Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="kicker">B.Tech CSE Sem III · Machine Learning Fundamentals · Case Study No. 189</div>
+      <h1>Understand Every Concept, Graph &amp; Line of Code Visually</h1>
+      <p>
+        Built in the spirit of Stanford CS229 &amp; Harvard CS50: zero jargon traps, plain-English intuition first,
+        live interactive math &amp; model labs powered by your exact Case Study 189 weights, plus all 9 syllabus modules and viva prep.
+      </p>
+      <div class="pill-row">
+        <span class="pill">Winning Model: Polynomial Regression (Degree 2, Ridge, alpha = 0.1)</span>
+        <span class="pill">Outer CV RMSE: 22.79 kWh · Test R²: 0.9839</span>
+        <a class="pill" href="https://electricity-predictor-production.up.railway.app" target="_blank" rel="noopener">Open Live WattWise App ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-wrap">
+    <div class="nav-tabs" role="tablist">
+      <button class="nav-btn active" data-tab="tab-flow">1. Big Picture &amp; Code Flow</button>
+      <button class="nav-btn" data-tab="tab-charts">2. Chart Decoder (7 Graphs)</button>
+      <button class="nav-btn" data-tab="tab-model">3. Model &amp; Math Playground</button>
+      <button class="nav-btn" data-tab="tab-syllabus">4. Sem III Syllabus (Modules I–IX)</button>
+      <button class="nav-btn" data-tab="tab-viva">5. Viva Simulator &amp; Quiz</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: BIG PICTURE & CODE FLOW -->
+    <section id="tab-flow" class="tab-panel active">
+      <div class="card card-accent">
+        <div class="eyebrow">First Principles (CS50 Mental Model)</div>
+        <h2>What is this project actually doing in 60 seconds?</h2>
+        <p>
+          In normal programming, <strong>you</strong> write the formula: <code>if temp &gt; 30: add 120 kWh</code>.
+          In <strong>Machine Learning</strong>, you flip that upside down: you give the computer <strong>1,000 examples</strong>
+          of households and their electricity bills, and the computer <strong>discovers the formula</strong> automatically.
+        </p>
+        <div class="grid-3">
+          <div class="callout callout-teal">
+            <strong>Inputs (5 Features = X)</strong><br />
+            People in home, last month's kWh, temperature (°C), number of appliances, and season.
+          </div>
+          <div class="callout callout-blue">
+            <strong>The Brain (Polynomial Ridge)</strong><br />
+            Learns curves &amp; interactions (like hot summer × many ACs) without memorizing noise.
+          </div>
+          <div class="callout callout-amber">
+            <strong>Output (1 Number = y)</strong><br />
+            Estimated monthly electricity consumption in <strong>kWh</strong> (a continuous number → <em>Regression</em>).
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Interactive Architecture Map</div>
+        <h2>Click any stage below to see how your files connect</h2>
+        <p class="muted">Instead of guessing what each file does, click through the 8 stages from raw data generation to live web app.</p>
+        <div id="flow-strip" class="flow-strip"></div>
+        <div id="flow-detail" class="card" style="background: var(--surface-alt); margin-top: 0.75rem; margin-bottom: 0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Repository Cheat Sheet</div>
+        <h2>Every Important File &amp; Its One-Line Job</h2>
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>One-Line Plain English Job</th>
+              <th>Syllabus Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>src/generate_dataset.py</code></td>
+              <td>Creates the 1,000 synthetic household rows deterministically (<code>seed=42</code>) with 15 realistic missing inputs.</td>
+              <td>Module I–II (Data &amp; NumPy/Pandas)</td>
+            </tr>
+            <tr>
+              <td><code>src/train_models.py</code></td>
+              <td>Splits 80:20, builds leakage-free pipelines, runs 5×5 Nested CV on 4 models, picks winner, saves artifacts &amp; 7 charts.</td>
+              <td>Module III, IV, VI, VIII</td>
+            </tr>
+            <tr>
+              <td><code>models/electricity_consumption_pipeline.joblib</code></td>
+              <td>Saved compressed brain (imputer + poly + scaler + one-hot + Ridge weights) — only 2.2 KB!</td>
+              <td>Module IX (Joblib Persistence)</td>
+            </tr>
+            <tr>
+              <td><code>models/model_metadata.json</code></td>
+              <td>Single source of truth for all metrics, hyperparameters, feature importance, and dataset stats.</td>
+              <td>Module VI (Model Evaluation)</td>
+            </tr>
+            <tr>
+              <td><code>app.py</code></td>
+              <td>WattWise interactive web dashboard served live on Railway (presets, prediction, what-if, charts).</td>
+              <td>Module IX (Deployment)</td>
+            </tr>
+            <tr>
+              <td><code>tests/test_pipeline.py</code></td>
+              <td>10 automated pytest checks verifying schema, missing-value safety, physical sanity, and metadata match.</td>
+              <td>Engineering Verification</td>
+            </tr>
+            <tr>
+              <td><code>notebooks/ml_fundamentals_syllabus_companion.ipynb</code></td>
+              <td>Covers classification, clustering, PCA, bagging/boosting, and MLP neural nets separate from the regression project.</td>
+              <td>Modules I–IX Complete</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHART DECODER -->
+    <section id="tab-charts" class="tab-panel">
+      <div class="card card-accent">
+        <div class="eyebrow">Visual Literacy</div>
+        <h2>Chart Decoder: Understand All 7 Project Graphs Without Guessing</h2>
+        <p class="muted">
+          Click any graph button below. On the left is your real chart from <code>graphs/</code>; on the right is
+          exactly what to point at, what it means in plain English, and what to say in your viva.
+        </p>
+        <div id="chart-pills" class="decoder-pills"></div>
+        <div id="chart-decoder-body" class="decoder-layout"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL & MATH PLAYGROUND -->
+    <section id="tab-model" class="tab-panel">
+      <div class="card card-accent">
+        <div class="eyebrow">Interactive Lab A · Real Dataset Points</div>
+        <h2>Why Did Polynomial Regression (Degree 2, Ridge) Win?</h2>
+        <p class="muted">
+          Drag <strong>Polynomial Degree</strong> and <strong>Ridge Regularization (α)</strong> below to watch a model fit
+          real temperature vs. consumption points from your dataset in real time!
+        </p>
+        <div class="grid-2" style="align-items: start;">
+          <div>
+            <canvas id="poly-canvas" class="lab-canvas" width="640" height="390"></canvas>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem;">
+              <button class="btn" id="preset-underfit">1. Degree 1 (Underfit — Linear Reg)</button>
+              <button class="btn active" id="preset-justright">2. Degree 2 + Ridge α=0.1 (Our Winner!)</button>
+              <button class="btn" id="preset-overfit">3. Degree 6, α=0 (Overfit!)</button>
+            </div>
+          </div>
+          <div>
+            <div class="control-group">
+              <div class="control-row">
+                <label for="poly-deg">Polynomial Degree (Curve Flexibility)</label>
+                <span class="control-val" id="poly-deg-val">2</span>
+              </div>
+              <input type="range" id="poly-deg" min="1" max="6" step="1" value="2" />
+              <p class="muted" style="font-size:0.82rem; margin:0.3rem 0 0;">
+                Degree 1 = straight line. Degree 2 = parabola (captures summer AC bend). Degree 5–6 = squiggles chasing noise.
+              </p>
+            </div>
+            <div class="control-group">
+              <div class="control-row">
+                <label for="poly-alpha">Ridge Penalty α (Controls Overfitting)</label>
+                <span class="control-val" id="poly-alpha-val">0.1</span>
+              </div>
+              <input type="range" id="poly-alpha" min="0" max="50" step="0.1" value="0.1" />
+              <p class="muted" style="font-size:0.82rem; margin:0.3rem 0 0;">
+                Ridge adds α × Σ(weights²) to the loss. Too small at high degree → wiggly; too huge → flat line (underfit).
+              </p>
+            </div>
+            <div class="grid-2">
+              <div class="kpi-box">
+                <div class="kpi-label">1D Temp-Only Train RMSE</div>
+                <div class="kpi-num" id="poly-train-rmse">--</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">1D Temp-Only Test RMSE</div>
+                <div class="kpi-num" id="poly-test-rmse">--</div>
+              </div>
+            </div>
+            <div id="poly-lesson" class="callout callout-teal" style="margin-top:0.75rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Interactive Lab B · Inside the Exact Saved Pipeline</div>
+        <h2>Pipeline X-Ray: Watch Your Exact Trained Model Compute kWh Step by Step</h2>
+        <p class="muted">
+          This simulator uses the <strong>exact weights, means, standard deviations, and polynomial powers</strong> extracted from
+          <code>models/electricity_consumption_pipeline.joblib</code>. Change any slider to see how every term contributes!
+        </p>
+        <div class="grid-2" style="align-items: start;">
+          <div>
+            <div class="control-group">
+              <div class="control-row"><label for="sim-size">People (household_size)</label><span class="control-val" id="sim-size-val">4</span></div>
+              <input type="range" id="sim-size" min="1" max="8" step="1" value="4" />
+            </div>
+            <div class="control-group">
+              <div class="control-row"><label for="sim-prev">Previous Usage (kWh)</label><span class="control-val" id="sim-prev-val">410 kWh</span></div>
+              <input type="range" id="sim-prev" min="80" max="850" step="5" value="410" />
+            </div>
+            <div class="control-group">
+              <div class="control-row"><label for="sim-temp">Ambient Temperature (°C)</label><span class="control-val" id="sim-temp-val">38.5 °C</span></div>
+              <input type="range" id="sim-temp" min="10" max="44" step="0.5" value="38.5" />
+            </div>
+            <div class="control-group">
+              <div class="control-row"><label for="sim-app">Active Appliances</label><span class="control-val" id="sim-app-val">10</span></div>
+              <input type="range" id="sim-app" min="2" max="18" step="1" value="10" />
+            </div>
+            <div class="control-group">
+              <div class="control-row"><label for="sim-season">Season</label></div>
+              <select id="sim-season" style="width:100%;">
+                <option value="Summer" selected>Summer</option>
+                <option value="Monsoon">Monsoon</option>
+                <option value="Winter">Winter</option>
+                <option value="Spring">Spring</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button class="btn" id="xray-spring">Preset: Apartment (Spring)</button>
+              <button class="btn" id="xray-summer">Preset: Family (Summer)</button>
+              <button class="btn" id="xray-winter">Preset: Large (Winter)</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="kpi-box hero-kpi" style="margin-bottom:0.85rem;">
+              <div class="kpi-label">Exact Pipeline Prediction (Matches WattWise App)</div>
+              <div class="kpi-num" id="xray-pred">644.9 kWh</div>
+              <div style="font-size:0.84rem; opacity:0.9;" id="xray-breakdown-line">Intercept + 18 standardized polynomial &amp; season terms</div>
+            </div>
+            <h3>Top Features Pushing This Household's Prediction Up or Down</h3>
+            <p class="muted" style="font-size:0.83rem; margin-top:0;">
+              Each bar shows <code>weight × standardized_value</code> (kWh contribution relative to an average household baseline of ~<span id="xray-intercept"></span> kWh):
+            </p>
+            <div id="xray-bars"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">The 4 Candidates Side-by-Side</div>
+        <h2>How All 4 Models Performed (Nested 5×5 CV vs. Untouched Test Set)</h2>
+        <div id="model-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SEM III SYLLABUS STUDIO -->
+    <section id="tab-syllabus" class="tab-panel">
+      <div class="card card-accent">
+        <div class="eyebrow">Complete B.Tech CSE Sem III Curriculum</div>
+        <h2>Interactive Syllabus Studio (Modules I – IX)</h2>
+        <p class="muted">
+          Every module gives you: <strong>Plain-English Intuition</strong>, <strong>Why It Exists</strong>,
+          <strong>An Interactive Visual Lab</strong> you can click and play with, and <strong>How It Connects to Case Study 189</strong>.
+        </p>
+      </div>
+      <div class="syllabus-layout">
+        <aside id="syllabus-nav" class="mod-list"></aside>
+        <div id="syllabus-content"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: VIVA SIMULATOR -->
+    <section id="tab-viva" class="tab-panel">
+      <div class="grid-2" style="align-items:start;">
+        <div class="card card-accent">
+          <div class="eyebrow">Active Recall · Self-Test</div>
+          <h2>Interactive Viva Quiz (Instant Feedback)</h2>
+          <p class="muted">Test yourself on Case Study 189 and Modules I–IX before walking into your practical exam.</p>
+          <div id="quiz-box"></div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Flashcards by Topic</div>
+          <h2>High-Probability Examiner Questions &amp; Crisp Answers</h2>
+          <div id="viva-filters" class="decoder-pills" style="margin-top:0.5rem;"></div>
+          <div id="viva-cards"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="project_data.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>
