@@ -169,7 +169,7 @@ Example: five trees predict 200, 220, 210, 230 and 240 kWh:
 (200+220+210+230+240)/5=220\text{ kWh}
 \]
 
-Trees use bootstrap samples (random samples drawn with replacement) and random subsets of candidate features at splits. Averaging diverse trees can reduce prediction variance.
+Trees use bootstrap samples (random samples drawn with replacement). Random Forest implementations can also sample candidate features at each split, depending on the max_features setting. Your project does not explicitly override max_features, so it uses the Scikit-Learn default for your installed version. Averaging trees trained on varied samples can reduce prediction variance.
 """
     )
     st.markdown(
