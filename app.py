@@ -29,7 +29,7 @@ st.set_page_config(
     page_title="WattWise | Electricity Forecast",
     page_icon="⚡",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -582,6 +582,17 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# ---------------------------------------------------------------------------
+# Direct navigation to the separate viva guide page
+# ---------------------------------------------------------------------------
+st.page_link(
+    "pages/2_Viva_Guide.py",
+    label="Open Viva Guide — formulas, algorithms, nested CV and examiner questions",
+    icon="🎓",
+    use_container_width=True,
+)
+st.caption("The Viva Guide is a separate page; use this link to open it without needing the sidebar.")
 
 # ---------------------------------------------------------------------------
 # Household scenario selection
